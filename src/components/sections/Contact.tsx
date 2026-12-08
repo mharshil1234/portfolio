@@ -3,11 +3,14 @@
 import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FaArrowRight } from "react-icons/fa";
 import { sendEmail } from "@/lib/actions/send-email";
-import { socials } from "@/data/content";
+import { chapterFor, socials } from "@/data/content";
+import { isStoryOn } from "@/lib/story";
 import { gsap } from "@/lib/gsap";
 import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
+import { Narration } from "@/components/story/Narration";
+import { EpilogueScene, PaperCrane } from "@/components/story/scenes";
 
 const EMPTY = { name: "", email: "", message: "" };
 
@@ -54,6 +57,7 @@ export function Contact() {
     const paper = useRef<HTMLDivElement>(null);
     const bottomRod = useRef<HTMLDivElement>(null);
     const sent = useRef<HTMLDivElement>(null);
+    const crane = useRef<HTMLDivElement>(null);
 
     const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -61,16 +65,38 @@ export function Contact() {
     /**
      * Roll the letter up into its top rod (message still written on it), stamp a SENT seal
      * with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished.
+     * In story mode the rolled letter first takes off as a paper crane and flies toward the moon.
      */
     const playDelivered = () =>
         new Promise<void>((resolve) => {
             const h = paper.current!.offsetHeight;
             const roll = { duration: 0.8, ease: "power3.inOut" };
-            gsap.timeline({ onComplete: resolve })
+            const tl = gsap
+                .timeline({ onComplete: resolve })
                 .fromTo(paper.current, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", ...roll })
                 .to(bottomRod.current, { y: -h, ...roll }, 0)
-                .add(() => setForm(EMPTY))
-                .fromTo(sent.current, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" })
+                .add(() => setForm(EMPTY));
+            if (isStoryOn() && crane.current) {
+                const box = crane.current.getBoundingClientRect();
+                const wings = crane.current.querySelectorAll(".crane-wing");
+                tl.set(crane.current, { autoAlpha: 1, x: 0, y: 0, scale: 0.2, rotate: 0 })
+                    .to(crane.current, { scale: 1, duration: 0.3, ease: "back.out(2)" })
+                    .fromTo(wings, { scaleY: 1 }, { scaleY: -0.6, transformOrigin: "50% 100%", duration: 0.18, ease: "sine.inOut", yoyo: true, repeat: 7 }, "<")
+                    .to(
+                        crane.current,
+                        {
+                            x: () => window.innerWidth - box.left,
+                            y: () => -box.bottom - 40,
+                            scale: 0.35,
+                            rotate: -18,
+                            duration: 1.4,
+                            ease: "power2.in",
+                        },
+                        "<0.15",
+                    )
+                    .set(crane.current, { autoAlpha: 0 });
+            }
+            tl.fromTo(sent.current, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" })
                 .fromTo(
                     sent.current!.querySelector(".hanko"),
                     { scale: 2.4, opacity: 0, rotate: -24 },
@@ -103,6 +129,7 @@ export function Contact() {
 
     return (
         <section id="contact" className="relative z-10 px-6 py-32 sm:py-40">
+            <EpilogueScene />
             <Toast toast={toast} onClose={closeToast} />
 
             <div className="mx-auto max-w-7xl">
@@ -112,11 +139,17 @@ export function Contact() {
                     delay={0.15}
                     className="text-5xl font-black leading-[0.95] tracking-tight text-orange-400 sm:text-6xl lg:text-7xl"
                 />
+                <Narration text={chapterFor("contact").narration} className="mt-10" tilt={1.5} />
 
                 <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
                     {/* The letter */}
                     <div className="relative">
                         <div className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
+
+                        {/* Story mode: the rolled-up letter takes off from the rod as a paper crane */}
+                        <div ref={crane} className="story-only invisible absolute left-1/2 top-0 z-20 -ml-10 -mt-8 w-20 opacity-0">
+                            <PaperCrane className="w-full drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]" />
+                        </div>
 
                         {/* Confirmation shown under the rolled-up letter */}
                         <div

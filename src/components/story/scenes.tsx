@@ -333,3 +333,71 @@ export function RooftopScene() {
         </div>
     );
 }
+
+/**
+ * Epilogue: the highest roof in the village, at the far right, with the ninja standing on its ridge
+ * looking up at the moon, sword on the back and headband streaming in the wind.
+ */
+export function EpilogueScene() {
+    const ref = useRef<HTMLDivElement>(null);
+
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add(MOTION_OK, () => {
+                gsap.fromTo(
+                    ".epi-tower",
+                    { yPercent: 25 },
+                    { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "center center", scrub: true } },
+                );
+                gsap.to(".epi-tail", { rotate: -8, transformOrigin: "100% 50%", duration: 0.45, ease: "sine.inOut", yoyo: true, repeat: -1, stagger: 0.15 });
+            });
+            return () => mm.revert();
+        },
+        { scope: ref },
+    );
+
+    const rim = "rgba(255,236,200,0.18)";
+    return (
+        <div ref={ref} className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block" aria-hidden>
+            <svg viewBox="0 0 260 640" preserveAspectRatio="xMaxYMax meet" className="epi-tower absolute bottom-0 right-[2vw] h-[58%] w-auto">
+                {/* three-tier tower: walls, then flared roofs */}
+                <g fill={SILHOUETTE}>
+                    <path d="M40 640 L40 470 L220 470 L220 640 Z" />
+                    <path d="M62 432 L62 330 L198 330 L198 432 Z" />
+                    <path d="M84 294 L84 210 L176 210 L176 294 Z" />
+                </g>
+                {/* roofs catch the moonlight on their top edges */}
+                <g fill={SILHOUETTE} stroke={rim} strokeWidth="2">
+                    <path d="M8 476 C40 470 70 440 130 432 C190 440 220 470 252 476 L236 488 L24 488 Z" />
+                    <path d="M30 336 C60 330 86 300 130 294 C174 300 200 330 230 336 L216 348 L44 348 Z" />
+                    <path d="M54 216 C80 210 104 180 130 172 C156 180 180 210 206 216 L192 228 L68 228 Z" />
+                </g>
+                {/* the ninja on the ridge, facing up toward the moon (up and to the right) */}
+                <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
+                    <path d="M122 172 L118 150 L124 128 M138 172 L140 150 L134 128" fill="none" strokeWidth="7" strokeLinecap="round" />
+                    <path d="M118 130 C116 112 120 98 130 94 C140 98 144 112 140 130 Z" />
+                    <path d="M120 136 L112 98" fill="none" strokeWidth="2.5" />
+                    <circle cx="133" cy="84" r="9" />
+                    <path d="M128 102 L118 120" fill="none" strokeWidth="5" strokeLinecap="round" />
+                    <path d="M138 102 L150 92" fill="none" strokeWidth="5" strokeLinecap="round" />
+                </g>
+                <path className="epi-tail" d="M126 82 C114 80 102 86 88 82" stroke="#c4161c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+                <path className="epi-tail" d="M126 85 C116 88 106 94 92 94" stroke="#c4161c" strokeWidth="2" fill="none" strokeLinecap="round" />
+            </svg>
+        </div>
+    );
+}
+
+/** Origami paper crane: the Epilogue's messenger. Wings (`.crane-wing`) flap from the body's centre. */
+export function PaperCrane({ className = "" }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 100 60" className={className} aria-hidden>
+            <polygon className="crane-wing" points="50,34 22,2 58,30" fill="#cbbfa8" />
+            <polygon points="30,38 4,20 24,40" fill="#d9cfbd" />
+            <polygon points="68,38 96,12 78,40" fill="#d9cfbd" />
+            <polygon points="12,40 50,33 88,40 50,48" fill="#ece6da" />
+            <polygon className="crane-wing" points="50,34 74,0 46,42" fill="#f3ebdd" />
+        </svg>
+    );
+}

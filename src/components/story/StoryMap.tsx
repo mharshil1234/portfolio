@@ -20,6 +20,7 @@ export function StoryMap() {
     const introDone = useIntroDone();
     const lenis = useLenis();
     const runner = useRef<HTMLDivElement>(null);
+    const bar = useRef<HTMLDivElement>(null);
     const fill = useRef<HTMLDivElement>(null);
     const idle = useRef<number | undefined>(undefined);
     // Where each chapter starts, as a fraction of the page (recomputed after every layout refresh).
@@ -71,6 +72,13 @@ export function StoryMap() {
                 }
             }
             if (fill.current) fill.current.style.transform = `scaleX(${x})`;
+            // Step aside for the footer at the very end of the page
+            if (bar.current) {
+                const footer = document.querySelector("footer");
+                const hide = !!footer && footer.getBoundingClientRect().top < window.innerHeight - 20;
+                bar.current.style.opacity = hide ? "0" : "";
+                bar.current.style.pointerEvents = hide ? "none" : "";
+            }
             setCurrent(k);
         },
         [story],
@@ -96,7 +104,7 @@ export function StoryMap() {
                 introDone ? "opacity-100" : "opacity-0"
             }`}
         >
-            <div className="pointer-events-auto relative h-10 w-full max-w-[34rem] rounded-full border border-white/10 bg-[#050505]/60 px-6 backdrop-blur-md">
+            <div ref={bar} className="pointer-events-auto relative h-10 w-full max-w-[34rem] transition-opacity duration-300 rounded-full border border-white/10 bg-[#050505]/60 px-6 backdrop-blur-md">
                 <div className="relative h-full">
                     {/* brush track */}
                     <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-white/15" />
