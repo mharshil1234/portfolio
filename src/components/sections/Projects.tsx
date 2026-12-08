@@ -114,7 +114,7 @@ export function Projects() {
                 const body = jumper?.querySelector<HTMLElement>(".jumper-body");
                 const cards = gsap.utils.toArray<HTMLElement>(".project-card");
                 const story = () => !!jumper && !!jumper.offsetParent && cards.length > 0;
-                /** How far past the last rod the ninja lands when it drops onto the roof. */
+                /** How far past the last rod the ninja lands when it drops to the ground. */
                 const DROP = 150;
                 /** Phase 2 length: from the ninja's spot to the end of the last mission (where the cards stop), then the drop. */
                 const walkDistance = () => {
@@ -164,18 +164,19 @@ export function Projects() {
                 const walkDx = () => gsap.utils.clamp(0, walkDistance(), pin.scroll() - pin.start - distance());
 
                 // The ninja rides the missions: fixed on screen while they slide, standing on whichever scroll is
-                // underneath and flipping across each gap. It starts on the near rooftop and leaps up onto the first one,
-                // then in phase 2 walks to the end of the last one and drops down onto the near rooftop.
+                // underneath and flipping across each gap. It starts on the ground and leaps up onto the first one,
+                // then in phase 2 walks to the end of the last one and drops back down to the ground.
                 let idle: number | undefined;
                 const placeJumper = () => {
                     if (!jumper || !body || !story()) return;
                     const sec = root.current!.getBoundingClientRect();
                     const dx = walkDx();
                     const X = jumper.offsetLeft + dx;
-                    // top edge of the near roof (RooftopScene: a 16vh band whose roofline is a quarter of the way down)
-                    const roof = sec.height - window.innerHeight * 0.12;
+                    // the ground: the pale line the near houses stand on (RooftopScene: a 16vh band, line a quarter
+                    // of the way down); +4 so the feet, not the bottom of the drawing, touch it
+                    const ground = sec.height - window.innerHeight * 0.12 + 4;
                     const surfaces = [
-                        { l: -Infinity, r: 0, y: roof },
+                        { l: -Infinity, r: 0, y: ground },
                         // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
                         ...cards.map((c) => {
                             const top = c.getBoundingClientRect().top - sec.top;
@@ -183,12 +184,12 @@ export function Projects() {
                             const r = c.querySelector(".rod-r")!.getBoundingClientRect().right - sec.left;
                             return { l, r, y: top };
                         }),
-                        { l: 0, r: Infinity, y: roof },
+                        { l: 0, r: Infinity, y: ground },
                     ];
                     surfaces[0].r = surfaces[1].l;
                     surfaces[surfaces.length - 1].l = surfaces[surfaces.length - 2].r;
 
-                    let y = roof;
+                    let y = ground;
                     let spin = 0;
                     let airborne = false;
                     for (let k = 0; k < surfaces.length - 1; k++) {
@@ -197,8 +198,8 @@ export function Projects() {
                         const first = k === 0;
                         const drop = k === surfaces.length - 2;
                         // take off a little before the edge, land a little past the next one
-                        // (it leaps up from the same roof it drops back down to at the end)
-                        // (a short run-up, so it is seen standing on the roof when the section pins)
+                        // (it leaps up from the same ground it drops back down to at the end; a short run-up, so it is
+                        // seen standing there when the section pins)
                         const a = from.r - (first ? 80 : 34);
                         const b = to.l + (drop ? DROP : 34);
                         if (X >= a && X <= b) {
