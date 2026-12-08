@@ -127,8 +127,9 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
-                // Story mode: the skyline scrolls by at two depths
-                gsap.timeline({
+                // Story mode: the skyline scrolls by at two depths (same smoothing as the missions, so it also
+                // drives the riding ninja below)
+                const skyline = gsap.timeline({
                     defaults: { ease: "none" },
                     scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: 1, invalidateOnRefresh: true },
                 })
@@ -197,7 +198,8 @@ export function Projects() {
                         if (airborne) ninja.classList.remove("is-running");
                     }
                 };
-                tween.eventCallback("onUpdate", placeJumper);
+                // Not on `tween`: it is the cards' containerAnimation, and ScrollTrigger needs its onUpdate slot
+                skyline.eventCallback("onUpdate", placeJumper);
                 ScrollTrigger.addEventListener("refresh", placeJumper);
                 placeJumper();
 
