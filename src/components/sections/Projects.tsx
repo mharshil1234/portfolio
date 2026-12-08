@@ -122,6 +122,9 @@ export function Projects() {
 
                 /** Horizontal reach of the leap up and the drop down. */
                 const JUMP = 300;
+                /** The jumps across the gaps between missions: take off this far before the edge, land this far past it. */
+                const GAP_TAKEOFF = 60;
+                const GAP_LANDING = 200;
                 /** Scroll spent on the leap and on the drop. */
                 const AIR = () => (story() ? 520 : 0);
                 /** The ninja's spot on screen while the missions slide: a little way onto the first one. */
@@ -209,11 +212,15 @@ export function Projects() {
                             const to = surfaces[k + 1];
                             if (ride >= surfaces[k].l && ride <= surfaces[k].r) y = surfaces[k].y;
                             if (!to) break;
-                            const a = surfaces[k].r - 34;
-                            const b = to.l + 34;
+                            // a long leap: off a little before the edge, landing well onto the next mission
+                            const a = surfaces[k].r - GAP_TAKEOFF;
+                            // (onto the last one, land before the missions stop, where its edge ends up just behind the ninja)
+                            const lastEdge = cards[cards.length - 1].offsetLeft - distance();
+                            const landing = k + 1 === surfaces.length - 1 ? Math.min(GAP_LANDING, Math.max(34, ride - lastEdge - 12)) : GAP_LANDING;
+                            const b = to.l + landing;
                             if (ride >= a && ride <= b) {
                                 const t = (ride - a) / (b - a);
-                                y = arc(t, a, surfaces[k].y, b, to.y, 75).y;
+                                y = arc(t, a, surfaces[k].y, b, to.y, 120).y;
                                 spin = t * 360;
                                 airborne = true;
                                 break;
