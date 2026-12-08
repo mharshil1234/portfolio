@@ -9,7 +9,6 @@ import { Clubs } from "@/components/sections/Clubs";
 import { Projects } from "@/components/sections/Projects";
 import { Contact } from "@/components/sections/Contact";
 import { Sky } from "@/components/story/Sky";
-import { StoryMap } from "@/components/story/StoryMap";
 import { ChapterCard } from "@/components/story/ChapterCard";
 import { chapterFor } from "@/data/content";
 
@@ -32,7 +31,6 @@ export default function Home() {
             <ShurikenThrower />
             <Intro />
             <Navbar />
-            <StoryMap />
             <main className="relative z-10">
                 <Hero />
                 <ChapterCard chapter={chapterFor("about")} />
