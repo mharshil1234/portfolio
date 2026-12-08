@@ -165,7 +165,7 @@ export function Projects() {
                 const walkDx = () => gsap.utils.clamp(0, walkDistance(), pin.scroll() - pin.start - distance());
 
                 // The ninja rides the missions: fixed on screen while they slide, standing on whichever scroll is
-                // underneath and flipping across each gap. It leaps up onto the first one from below the section,
+                // underneath and flipping across each gap. It starts on the near rooftop and leaps up onto the first one,
                 // then in phase 2 walks to the end of the last one and drops down onto the near rooftop.
                 let idle: number | undefined;
                 const placeJumper = () => {
@@ -173,11 +173,10 @@ export function Projects() {
                     const sec = root.current!.getBoundingClientRect();
                     const dx = walkDx();
                     const X = jumper.offsetLeft + dx;
-                    const below = sec.height + 120;
                     // top edge of the near roof (RooftopScene: a 16vh band whose roofline is a quarter of the way down)
                     const roof = sec.height - window.innerHeight * 0.12;
                     const surfaces = [
-                        { l: -Infinity, r: 0, y: below },
+                        { l: -Infinity, r: 0, y: roof },
                         // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
                         ...cards.map((c) => {
                             const top = c.getBoundingClientRect().top - sec.top;
@@ -190,7 +189,7 @@ export function Projects() {
                     surfaces[0].r = surfaces[1].l;
                     surfaces[surfaces.length - 1].l = surfaces[surfaces.length - 2].r;
 
-                    let y = below;
+                    let y = roof;
                     let spin = 0;
                     let airborne = false;
                     for (let k = 0; k < surfaces.length - 1; k++) {
@@ -199,11 +198,13 @@ export function Projects() {
                         const first = k === 0;
                         const drop = k === surfaces.length - 2;
                         // take off a little before the edge, land a little past the next one
-                        const a = from.r - (first ? 110 : 34);
-                        const b = to.l + (first ? 110 : drop ? DROP : 34);
+                        // (it leaps up from the same roof it drops back down to at the end)
+                        // (a short run-up: the narrator box covers the ninja's spot when the section pins)
+                        const a = from.r - (first ? 80 : 34);
+                        const b = to.l + (drop ? DROP : 34);
                         if (X >= a && X <= b) {
                             const t = (X - a) / (b - a);
-                            const height = first ? 90 : drop ? 45 : 75;
+                            const height = first || drop ? 45 : 75;
                             y = from.y + (to.y - from.y) * t - height * 4 * t * (1 - t);
                             spin = first || drop ? 0 : t * 360;
                             airborne = true;
@@ -267,8 +268,8 @@ export function Projects() {
                     </div>
                 </div>
             </div>
-            <div ref={track} className="flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
-                {/* Intro panel */}
+            <div ref={track} className="relative z-30 flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
+                {/* Intro panel (the track sits above the riding ninja, so at first it waits on the roof behind the narrator box) */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">
                     <SectionHeader number="04" label="Missions" title="Completed missions." accent="#fbbf24" />
                     <p className="mt-6 max-w-sm text-white/60">
