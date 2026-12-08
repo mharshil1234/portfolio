@@ -376,9 +376,10 @@ export function EpilogueScene() {
                     <ellipse cx="116.4" cy="99.7" rx="4" ry="1.5" transform="rotate(-57 116.4 99.7)" strokeWidth="1" />
                     <path d="M115.5 98.1 L110.6 90.4" fill="none" stroke="#2a1d14" strokeWidth="3.2" strokeLinecap="round" />
                     <path d="M114.2 95.8 L112.8 95.2 M112.7 93.4 L111.3 92.8" fill="none" stroke="#7a1015" strokeWidth="1" />
-                    {/* legs (a slight bend at the knee) and feet */}
-                    <path d="M122 171 L118 150 L124 128 M138 171 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M122.6 171.6 L116.4 171.6 M137.6 171.6 L144.6 171.6" fill="none" stroke={SILHOUETTE} strokeWidth="4.4" strokeLinecap="round" />
+                    {/* legs (a slight bend at the knee) and feet, planted on the roof either side of the ridge: the
+                        feet follow its slope (the roof is at y 174.8-178.6 under them) */}
+                    <path d="M122.4 172.6 L118 150 L124 128 M138 172.6 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M122.8 172.8 L116.6 175.8 M137.6 172.8 L144.4 176.2" fill="none" stroke={SILHOUETTE} strokeWidth="4.4" strokeLinecap="round" />
                     {/* body, a touch broader at the shoulders */}
                     <path d="M118 130 C115 112 118.6 97.4 130 93.6 C141.4 97.4 145 112 141 130 Z" />
                     <circle cx="133" cy="84" r="9" />
