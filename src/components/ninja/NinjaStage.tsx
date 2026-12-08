@@ -6,30 +6,46 @@ import { gsap, useGSAP } from "@/lib/gsap";
 /**
  * Ink-brush ninja drawn in SVG (viewBox 400x500, ground at y=442, facing left).
  *
- * Two poses:
- *  - .pose-a: airborne, blazing sword raised overhead (used only by the intro)
+ * Poses, in the order the intro plays them:
+ *  - .pose-a: airborne, blazing sword raised overhead (trailed by .ghost afterimages)
+ *  - .pose-swing: mid-strike, diving forward with the blade sweeping down (one beat, under the .smear arc)
  *  - .pose-b: kneeling, sword driven into the ground (final pose, shown in the hero)
  *
- * The intro animates these parts by class name; the hero shows the final state.
+ * Everything sits in a `.cam` group the intro can push in on and punch. The intro animates all of this by
+ * class name; the hero shows only the final state.
  */
 
 const IMPACT = { x: 157, y: 442 };
 export const NINJA_IMPACT = IMPACT;
 
-// Manga speed lines radiating from the leap
-const SPEED_LINES = Array.from({ length: 32 }, (_, i) => {
-    const a = (i / 32) * Math.PI * 2 + (i % 3) * 0.04;
-    const c = { x: 255, y: 170 };
-    const inner = 220 + (i % 5) * 18;
-    const outer = 1200;
-    const w = 5 + (i % 4) * 3;
-    const dx = Math.cos(a);
-    const dy = Math.sin(a);
-    const p1 = `${c.x + dx * inner},${c.y + dy * inner}`;
-    const p2 = `${c.x + dx * outer - dy * w},${c.y + dy * outer + dx * w}`;
-    const p3 = `${c.x + dx * outer + dy * w},${c.y + dy * outer - dx * w}`;
-    return `${p1} ${p2} ${p3}`;
-});
+/** Manga speed lines radiating from a point (thin wedges out to well past the frame). */
+function radialLines(c: { x: number; y: number }, count: number, innerBase: number) {
+    return Array.from({ length: count }, (_, i) => {
+        const a = (i / count) * Math.PI * 2 + (i % 3) * 0.04;
+        const inner = innerBase + (i % 5) * 18;
+        const outer = 1200;
+        const w = 5 + (i % 4) * 3;
+        const dx = Math.cos(a);
+        const dy = Math.sin(a);
+        const r = (n: number) => Math.round(n * 10) / 10;
+        const p1 = `${r(c.x + dx * inner)},${r(c.y + dy * inner)}`;
+        const p2 = `${r(c.x + dx * outer - dy * w)},${r(c.y + dy * outer + dx * w)}`;
+        const p3 = `${r(c.x + dx * outer + dy * w)},${r(c.y + dy * outer - dx * w)}`;
+        return `${p1} ${p2} ${p3}`;
+    });
+}
+
+// Speed lines around the leap, and focus lines converging on the strike point
+const SPEED_LINES = radialLines({ x: 255, y: 170 }, 32, 220);
+const FOCUS_LINES = radialLines(IMPACT, 40, 170);
+
+// Sparks thrown up from the impact: [angle in degrees (negative is up), distance]
+const SPARKS = Array.from({ length: 18 }, (_, i) => [-172 + i * 9.5 + ((i * 7) % 5), 90 + ((i * 37) % 110)] as const);
+
+// Rock chips: [dx, peak height, size]
+const DEBRIS = [
+    [-120, 90, 5], [-80, 140, 4], [-40, 170, 3], [-150, 60, 3], [60, 150, 4], [110, 100, 5], [150, 70, 3], [30, 190, 3],
+] as const;
 
 // Ink splatter around the impact point (fixed so server and client render the same)
 const SPLATS = [
@@ -152,6 +168,7 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                     </radialGradient>
                 </defs>
 
+                <g className="cam">
                 {/* Warm backlight from the burning blade (hero only) */}
                 {isHero && <ellipse cx="170" cy="380" rx="230" ry="190" fill={`url(#${id}-backlight)`} />}
 
@@ -161,6 +178,15 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                         <polygon key={i} points={pts} opacity={0.5 + (i % 3) * 0.2} />
                     ))}
                 </g>
+
+                {/* Manga focus lines, converging on the strike */}
+                {!isHero && (
+                    <g className="focus" opacity={0} fill={ink}>
+                        {FOCUS_LINES.map((pts, i) => (
+                            <polygon key={i} points={pts} opacity={0.55 + (i % 3) * 0.15} />
+                        ))}
+                    </g>
+                )}
 
                 {/* Ground */}
                 <path
@@ -183,34 +209,67 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                     ))}
                 </g>
 
-                {/* ------------------------- Pose A: airborne strike ------------------------- */}
+                {/* ------------------------- Pose A: airborne, sword raised ------------------------- */}
+                {!isHero &&
+                    [0, 1, 2].map((i) => (
+                        <g key={i} className="ghost" opacity={0} filter={`url(#${id}-ink)`}>
+                            <PoseABody ink={ink} />
+                        </g>
+                    ))}
                 <g className="pose-a" opacity={0}>
                     {/* blade raised overhead, already burning */}
                     <g filter={`url(#${id}-glow)`}>
                         <path d="M280 76 L291 85 L368 6 L361 0 Z" fill={`url(#${id}-blade)`} />
                     </g>
                     <g filter={`url(#${id}-ink)`}>
-                        <path d="M266 110 L285 80" {...limb} strokeWidth={8} />
-                        <path d="M272 72 L293 89" {...limb} strokeWidth={6} />
-                        <path d="M232 176 L246 128 L268 98" {...limb} strokeWidth={17} />
-                        <path d="M258 180 L266 132 L277 101" {...limb} strokeWidth={15} />
-                        <circle cx="272" cy="99" r="10" fill={ink} />
-                        <path d="M222 168 C240 160 262 166 270 178 C282 205 284 232 276 256 L240 252 C228 226 216 196 222 168 Z" fill={ink} />
-                        <circle cx="238" cy="150" r="20" fill={ink} />
-                        <path className="tail" d="M255 144 C280 130 300 122 334 128" {...limb} strokeWidth={5} />
-                        <path className="tail" d="M255 149 C278 146 300 148 328 160" {...limb} strokeWidth={4} />
-                        <path d="M246 252 L212 272 L228 306" {...limb} strokeWidth={24} />
-                        <path d="M268 254 L302 278 L334 300" {...limb} strokeWidth={24} />
+                        <PoseABody ink={ink} />
                     </g>
                 </g>
+                {/* Glint on the raised blade's tip, at the top of the leap */}
+                {!isHero && (
+                    <g className="glint" transform="translate(366 4)" filter={`url(#${id}-glow)`}>
+                        <path d="M0 -34 L5 -5 L34 0 L5 5 L0 34 L-5 5 L-34 0 L-5 -5 Z" fill="#ff8a1f" />
+                        <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fffaf0" />
+                    </g>
+                )}
 
-                {/* Slash smear frame */}
-                <path
-                    className="smear"
-                    d="M372 0 C300 120 210 300 150 446 C236 318 306 158 384 12 Z"
-                    fill={`url(#${id}-smear)`}
-                    opacity={0}
-                />
+                {/* ------------------------- Pose: mid-swing ------------------------- */}
+                {!isHero && (
+                    <g className="pose-swing" opacity={0}>
+                        <g filter={`url(#${id}-glow)`}>
+                            <path d="M150 262 L160 272 L48 368 L38 360 Z" fill={`url(#${id}-blade)`} />
+                        </g>
+                        <g filter={`url(#${id}-ink)`}>
+                            <path d="M250 268 L292 300 L320 328" {...limb} strokeWidth={24} />
+                            <path d="M226 270 L196 310 L206 352" {...limb} strokeWidth={24} />
+                            <path d="M214 196 C232 186 258 192 266 206 C272 232 266 256 254 272 L218 268 C208 246 204 220 214 196 Z" fill={ink} />
+                            <circle cx="206" cy="180" r="20" fill={ink} />
+                            <path d="M222 172 C248 160 272 150 304 156" {...limb} strokeWidth={5} />
+                            <path d="M222 178 C246 180 270 186 298 196" {...limb} strokeWidth={4} />
+                            <path d="M220 206 L180 236 L148 262" {...limb} strokeWidth={17} />
+                            <path d="M240 210 L190 246 L152 268" {...limb} strokeWidth={15} />
+                            <circle cx="150" cy="266" r="10" fill={ink} />
+                        </g>
+                    </g>
+                )}
+
+                {/* Slash arc: the blade tip's path from overhead, round the front, down into the ground */}
+                {!isHero && (
+                    <g className="smear" opacity={0}>
+                        <defs>
+                            <clipPath id={`${id}-smear-clip`}>
+                                <rect className="smear-reveal" x="-100" y="-20" width="600" height="0" />
+                            </clipPath>
+                        </defs>
+                        <g clipPath={`url(#${id}-smear-clip)`}>
+                            <path
+                                d="M368 6 C220 -10 40 120 34 300 C32 380 90 430 157 443 C110 410 80 360 84 300 C92 170 220 60 368 6 Z"
+                                fill={`url(#${id}-smear)`}
+                            />
+                            <path d="M368 6 C220 -10 40 120 34 300 C32 380 90 430 157 443" fill="none" stroke="#fffaf0" strokeWidth={3} filter={`url(#${id}-glow)`} />
+                        </g>
+                    </g>
+                )}
 
                 {/* ------------------------- Pose B: kneeling, sword planted ------------------------- */}
                 <g className="pose-b" opacity={isHero ? 1 : 0}>
@@ -258,6 +317,63 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                     ))}
                 </g>
 
+                {!isHero && (
+                    <>
+                        {/* Dust kicked out along the ground */}
+                        <g fill={ink}>
+                            {[-1, 1, -1, 1, -1, 1].map((side, i) => (
+                                <ellipse
+                                    key={i}
+                                    className="dust"
+                                    data-side={side}
+                                    cx={IMPACT.x + side * (14 + i * 6)}
+                                    cy={IMPACT.y - 6 - (i % 3) * 5}
+                                    rx={22 + i * 3}
+                                    ry={9 + (i % 3) * 2}
+                                    opacity={0}
+                                    filter={`url(#${id}-ink)`}
+                                />
+                            ))}
+                        </g>
+                        {/* Rock chips */}
+                        <g fill={ink}>
+                            {DEBRIS.map(([dx, h, sz], i) => (
+                                <polygon
+                                    key={i}
+                                    className="debris"
+                                    data-dx={dx}
+                                    data-h={h}
+                                    points={`${IMPACT.x - sz},${IMPACT.y} ${IMPACT.x},${IMPACT.y - sz * 1.4} ${IMPACT.x + sz},${IMPACT.y - sz * 0.3}`}
+                                    opacity={0}
+                                />
+                            ))}
+                        </g>
+                        {/* Sparks */}
+                        <g filter={`url(#${id}-glow)`}>
+                            {SPARKS.map(([a, d], i) => (
+                                <g key={i} transform={`translate(${IMPACT.x} ${IMPACT.y - 4}) rotate(${a})`}>
+                                    <line className="spark" data-d={d} x1="0" y1="0" x2={10 + (i % 3) * 6} y2="0" stroke={i % 3 ? "#ffd28a" : "#fff6dc"} strokeWidth={2.2} strokeLinecap="round" opacity={0} />
+                                </g>
+                            ))}
+                        </g>
+                        {/* Manga sound effect: 斬 ("slash"), brushed in on the hit */}
+                        <text
+                            className="sfx"
+                            x="40"
+                            y="250"
+                            textAnchor="middle"
+                            fontSize="150"
+                            fontWeight="900"
+                            fill="#c4161c"
+                            opacity={0}
+                            style={{ fontFamily: "var(--font-jp)" }}
+                            filter={`url(#${id}-ink)`}
+                        >
+                            斬
+                        </text>
+                    </>
+                )}
+
                 {/* Rising embers */}
                 <g className="embers" opacity={isHero ? 1 : 0} fill="#ffb347">
                     {Array.from({ length: EMBER_COUNT }, (_, i) => (
@@ -277,7 +393,28 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                         />
                     </g>
                 )}
+                </g>
             </svg>
         </div>
+    );
+}
+
+/** Pose A's body (no blade): airborne, arms raised overhead gripping the hilt. Shared with the afterimages. */
+function PoseABody({ ink }: { ink: string }) {
+    const limb = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+    return (
+        <>
+            <path d="M266 110 L285 80" {...limb} strokeWidth={8} />
+            <path d="M272 72 L293 89" {...limb} strokeWidth={6} />
+            <path d="M232 176 L246 128 L268 98" {...limb} strokeWidth={17} />
+            <path d="M258 180 L266 132 L277 101" {...limb} strokeWidth={15} />
+            <circle cx="272" cy="99" r="10" fill={ink} />
+            <path d="M222 168 C240 160 262 166 270 178 C282 205 284 232 276 256 L240 252 C228 226 216 196 222 168 Z" fill={ink} />
+            <circle cx="238" cy="150" r="20" fill={ink} />
+            <path className="tail" d="M255 144 C280 130 300 122 334 128" {...limb} strokeWidth={5} />
+            <path className="tail" d="M255 149 C278 146 300 148 328 160" {...limb} strokeWidth={4} />
+            <path d="M246 252 L212 272 L228 306" {...limb} strokeWidth={24} />
+            <path d="M268 254 L302 278 L334 300" {...limb} strokeWidth={24} />
+        </>
     );
 }
