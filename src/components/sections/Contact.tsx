@@ -85,6 +85,33 @@ export function Contact() {
         const rod = topRod.current!.getBoundingClientRect();
         const start = { x: rod.left + rod.width / 2, y: rod.top + 6 };
         const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
+        // the moon in the sky behind the page, if it is up and on screen
+        const moon = document.querySelector<HTMLElement>(".sky-moon");
+        const moonNow = moon && centre(moon);
+        const moonInView =
+            !!moon && !!moonNow && moonNow.w > 0 && moonNow.y > 0 && moonNow.y < window.innerHeight && Number(getComputedStyle(moon).opacity) > 0.5;
+        /**
+         * Throw the kunai (wherever it is) into the moon: it shrinks into the distance, then a glint flashes on
+         * the moon and it brightens for a moment.
+         */
+        const throwAtMoon = (duration: number) => {
+            const ping = q<HTMLElement>(".k-ping", section.current!);
+            tl.set(streak, { scaleX: 0 })
+                .to(k, {
+                    x: () => centre(moon!).x,
+                    y: () => centre(moon!).y,
+                    scale: () => (gsap.getProperty(k, "scale") as number) * 0.15,
+                    duration,
+                    ease: "power3.out",
+                })
+                .to(streak, { scaleX: 1, duration: duration * 0.25, ease: "power1.out" }, "<")
+                .to(streak, { scaleX: 0, duration: duration * 0.5, ease: "power1.in" }, "<0.25")
+                .set(k, { autoAlpha: 0 })
+                .set(ping, { autoAlpha: 1, x: () => centre(moon!).x, y: () => centre(moon!).y, scale: 0, rotate: 0 })
+                .to(ping, { scale: 1.4, rotate: 90, duration: 0.18, ease: "power2.out" })
+                .fromTo(moon, { filter: "brightness(1.8)" }, { filter: "brightness(1)", duration: 0.9, ease: "power2.out", clearProps: "filter", immediateRender: false }, "<")
+                .to(ping, { scale: 0, rotate: 180, autoAlpha: 0, duration: 0.35, ease: "power2.in" });
+        };
         /** Fly off the screen from wherever the kunai is, along `angle`, leaving a streak. */
         const throwOff = (angle: number, duration: number) => {
             const far = Math.hypot(window.innerWidth, window.innerHeight) + 300;
@@ -112,8 +139,10 @@ export function Contact() {
             );
 
         if (!ninjaInView || !arm || !held || !hand) {
-            tl.to(k, { y: start.y - 30, rotate: -25, duration: 0.3, ease: "power2.out" });
-            throwOff(-25, 0.6);
+            const aim = moonInView ? deg(moonNow.y - start.y + 30, moonNow.x - start.x) : -25;
+            tl.to(k, { y: start.y - 30, rotate: aim, duration: 0.3, ease: "power2.out" });
+            if (moonInView) throwAtMoon(0.9);
+            else throwOff(-25, 0.6);
             return;
         }
 
@@ -147,23 +176,31 @@ export function Contact() {
             },
         });
 
-        // 3. Catch (with a little recoil), wind the arm back, whip it forward and let go toward the moon
+        // 3. Catch (with a little recoil), wind the arm back, whip it round and let go at the moon. The arm rests
+        // at -40deg; it finishes the whip pointing where the kunai goes, after a wind-up 150deg the other way.
+        const throwAngle = moonInView ? deg(moonNow.y - handNow.y, moonNow.x - handNow.x) : -32;
+        const whipTo = throwAngle + 40;
         tl.set(k, { autoAlpha: 0 })
             .set(held, { autoAlpha: 1 })
             .to(arm, { rotate: 22, transformOrigin: "50% 50%", duration: 0.08, ease: "power2.out" })
             .to(arm, { rotate: 0, duration: 0.25, ease: "power2.inOut" })
-            .to(arm, { rotate: -115, duration: 0.45, ease: "power2.inOut" }, "+=0.1")
-            .to(arm, { rotate: 35, duration: 0.13, ease: "power4.in" })
+            .to(arm, { rotate: whipTo - 150, duration: 0.5, ease: "power2.inOut" }, "+=0.1")
+            .to(arm, { rotate: whipTo, duration: 0.14, ease: "power4.in" })
             .set(held, { autoAlpha: 0 }, "-=0.03")
-            .set(k, {
-                autoAlpha: 1,
-                x: () => centre(held).x,
-                y: () => centre(held).y,
-                rotate: -32,
-                scale: heldScale,
-            }, "<");
-        throwOff(-32, 0.5);
-        tl.to(arm, { rotate: 0, duration: 0.6, ease: "power2.out" }, "<");
+            .set(
+                k,
+                {
+                    autoAlpha: 1,
+                    x: () => centre(held).x,
+                    y: () => centre(held).y,
+                    rotate: () => (moonInView ? deg(centre(moon!).y - centre(held).y, centre(moon!).x - centre(held).x) : throwAngle),
+                    scale: heldScale,
+                },
+                "<",
+            );
+        if (moonInView) throwAtMoon(0.8);
+        else throwOff(throwAngle, 0.5);
+        tl.to(arm, { rotate: 0, duration: 0.6, ease: "power2.out" }, moonInView ? "<-0.5" : "<");
     };
 
     /**
@@ -237,6 +274,12 @@ export function Contact() {
                             <svg viewBox="0 0 100 30" className="absolute -left-[31px] -top-[15px] h-[30px] w-[100px] overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
                                 <KunaiShape />
                                 <path className="k-glint" d="M99 3 L101 13 L111 15 L101 17 L99 27 L97 17 L87 15 L97 13 Z" fill="#fff" />
+                            </svg>
+                        </div>
+                        {/* ...and the glint where it strikes the moon */}
+                        <div className="k-ping story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
+                            <svg viewBox="-20 -20 40 40" className="absolute -left-6 -top-6 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]">
+                                <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fff" />
                             </svg>
                         </div>
 
