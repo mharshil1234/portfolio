@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { navSections, profile } from "@/data/content";
+import { StoryToggle } from "@/components/story/StoryToggle";
 
 export function Navbar() {
     const lenis = useLenis();
@@ -110,14 +111,17 @@ export function Navbar() {
                         ))}
                     </ul>
 
-                    <a
-                        href={profile.resume}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hidden rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-5 py-2 text-sm font-semibold md:inline-block"
-                    >
-                        Resume
-                    </a>
+                    <div className="hidden items-center gap-2 md:flex">
+                        <StoryToggle className="rounded-full border border-white/15 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.18em] text-white/70 transition-colors hover:bg-white/10 hover:text-white" />
+                        <a
+                            href={profile.resume}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-5 py-2 text-sm font-semibold"
+                        >
+                            Resume
+                        </a>
+                    </div>
 
                     <button
                         onClick={() => setOpen((o) => !o)}
@@ -163,6 +167,12 @@ export function Navbar() {
                         >
                             View Resume
                         </motion.a>
+                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mt-4">
+                            <StoryToggle
+                                onToggle={() => setOpen(false)}
+                                className="rounded-full border border-white/30 px-6 py-3 font-mono text-xs uppercase tracking-[0.2em] text-white/80"
+                            />
+                        </motion.div>
                     </motion.div>
                 )}
             </AnimatePresence>

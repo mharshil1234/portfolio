@@ -4,6 +4,7 @@
 @theme inline {
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
+    --font-jp: var(--font-noto-jp), "Noto Serif CJK JP", "Hiragino Mincho ProN", serif;
     --color-paper: #ebe3d3;
     --color-ink: #14110f;
     --color-seal: #c4161c;
@@ -186,4 +187,45 @@ html {
 
 html.lenis.lenis-stopped {
     overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Story mode: `story-off` on <html> means the visitor skipped the story */
+/* ------------------------------------------------------------------ */
+.story-off .story-only {
+    display: none !important;
+}
+
+html:not(.story-off) .classic-only {
+    display: none !important;
+}
+
+/* Mini ninja on the story map: legs and arms swing while scrolling */
+.mini-ninja .limb {
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+}
+
+.mini-ninja.is-running .leg-a,
+.mini-ninja.is-running .arm-b {
+    animation: stride 0.36s ease-in-out infinite alternate;
+}
+
+.mini-ninja.is-running .leg-b,
+.mini-ninja.is-running .arm-a {
+    animation: stride 0.36s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes stride {
+    from {
+        transform: rotate(-38deg);
+    }
+    to {
+        transform: rotate(38deg);
+    }
+}
+
+/* Lanterns glow once lit */
+.lantern-glow {
+    transition: opacity 0.6s ease;
 }

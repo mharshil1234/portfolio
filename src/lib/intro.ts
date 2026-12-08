@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { INTRO_DONE_CLASS as DONE_CLASS, INTRO_SEEN_KEY } from "./boot";
 
 /**
  * Intro state is stored as a class on <html>:
@@ -8,9 +9,7 @@ import { useSyncExternalStore } from "react";
  *    (or the visitor prefers reduced motion),
  *  - set by the intro itself when it finishes or is skipped.
  */
-const DONE_CLASS = "intro-skip";
 const EVENT = "intro:done";
-export const INTRO_SEEN_KEY = "intro-seen";
 
 export function isIntroDone() {
     return document.documentElement.classList.contains(DONE_CLASS);
@@ -35,6 +34,3 @@ function subscribe(cb: () => void) {
 export function useIntroDone() {
     return useSyncExternalStore(subscribe, isIntroDone, () => false);
 }
-
-/** Runs before paint: skip the intro if already seen this session or motion is reduced. */
-export const introBootScript = `try{if(sessionStorage.getItem('${INTRO_SEEN_KEY}')||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('${DONE_CLASS}')}catch(e){}`;

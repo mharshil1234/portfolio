@@ -115,3 +115,66 @@ export const navSections = [
     { id: "projects", label: "Projects" },
     { id: "contact", label: "Contact" },
 ] as const;
+
+/**
+ * Story mode: chapter title cards and narrator captions.
+ * `lines` play on the title card before the chapter name; `narration` sits in a caption box inside the chapter.
+ */
+export type Chapter = {
+    /** id of the section this chapter introduces */
+    id: (typeof navSections)[number]["id"];
+    kanji: string;
+    numeral: string;
+    title: string;
+    lines: string[];
+    narration: string;
+};
+
+export const chapters: Chapter[] = [
+    {
+        id: "about",
+        kanji: "第一章",
+        numeral: "Chapter I",
+        title: "Origin",
+        lines: ["Every shinobi has a story.", "This one is written in code."],
+        narration:
+            "It started at VIT, with a laptop and too many ideas. The lesson came early: the fastest way to master a craft is to ship something with it.",
+    },
+    {
+        id: "skills",
+        kanji: "第二章",
+        numeral: "Chapter II",
+        title: "Training",
+        lines: ["A blade is only as sharp as its training."],
+        narration:
+            "Languages first, then frameworks, then the tools that keep it all running. Every technique earned in the dojo, pinned to the board one throw at a time.",
+    },
+    {
+        id: "clubs",
+        kanji: "第三章",
+        numeral: "Chapter III",
+        title: "The Clans",
+        lines: ["No shinobi trains alone."],
+        narration:
+            "Two clans took Harshil in. Together they ran coding contests, workshops and a hackathon for more than 1,000 participants.",
+    },
+    {
+        id: "projects",
+        kanji: "第四章",
+        numeral: "Chapter IV",
+        title: "Missions",
+        lines: ["Training means nothing until it is tested."],
+        narration:
+            "Then came the missions. The biggest: Cookoff 11, a contest platform judging code live for 500+ participants. Run along the rooftops to see them all.",
+    },
+    {
+        id: "contact",
+        kanji: "終章",
+        numeral: "Epilogue",
+        title: "The Next Mission",
+        lines: ["The moon is up.", "The scrolls are written."],
+        narration: "The night is quiet and the next mission has not been written yet. Maybe it is yours.",
+    },
+];
+
+export const chapterFor = (id: Chapter["id"]) => chapters.find((c) => c.id === id)!;

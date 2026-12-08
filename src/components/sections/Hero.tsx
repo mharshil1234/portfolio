@@ -7,6 +7,7 @@ import { profile } from "@/data/content";
 import { useIntroDone } from "@/lib/intro";
 import { Magnetic, RevealHeading } from "@/components/ui/motion";
 import { NinjaStage } from "@/components/ninja/NinjaStage";
+import { StoryToggle } from "@/components/story/StoryToggle";
 
 export function Hero() {
     const root = useRef<HTMLElement>(null);
@@ -55,6 +56,11 @@ export function Hero() {
             </div>
 
             <div className="hero-content pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-24 sm:pb-28">
+                <p className="hero-fade story-only mb-4 flex items-center gap-3 font-mono text-xs uppercase tracking-[0.35em] text-seal">
+                    <span className="font-jp text-base tracking-normal">序章</span>
+                    <span className="h-px w-8 bg-current opacity-60" />
+                    Prologue
+                </p>
                 <p className="hero-fade mb-3 font-mono text-sm uppercase tracking-[0.3em] text-white/60">
                     {profile.role}
                 </p>
@@ -104,6 +110,11 @@ export function Hero() {
                             </a>
                         </Magnetic>
                     </div>
+                    <p className="hero-fade story-only pointer-events-auto font-mono text-xs text-white/45">
+                        In a hurry?{" "}
+                        <StoryToggle className="underline decoration-white/30 underline-offset-4 transition-colors hover:text-white" />
+                        <span aria-hidden> and see everything at once.</span>
+                    </p>
                 </div>
             </div>
 

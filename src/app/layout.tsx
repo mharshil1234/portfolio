@@ -1,12 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Serif_JP } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
-import { introBootScript } from "@/lib/intro";
+import { bootScript } from "@/lib/boot";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Brush-weight kanji for the story's chapter marks. Not preloaded: the browser fetches only the glyph ranges it uses.
+const notoJp = Noto_Serif_JP({ variable: "--font-noto-jp", weight: "900", preload: false });
 
 export const metadata: Metadata = {
     title: "Harshil Maheshwari | Full Stack Developer",
@@ -19,10 +21,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
     return (
-        // suppressHydrationWarning: the boot script may add a class to <html> before hydration
-        <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`} suppressHydrationWarning>
+        // suppressHydrationWarning: the boot scripts may add classes to <html> before hydration
+        <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${notoJp.variable} antialiased`} suppressHydrationWarning>
             <head>
-                <script dangerouslySetInnerHTML={{ __html: introBootScript }} />
+                <script dangerouslySetInnerHTML={{ __html: bootScript }} />
             </head>
             <body>
                 <SmoothScroll>{children}</SmoothScroll>
