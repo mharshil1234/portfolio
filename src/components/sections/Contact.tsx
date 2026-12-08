@@ -248,16 +248,21 @@ export function Contact() {
             },
         });
 
-        // 3. Catch (with a little recoil), wind the arm back, whip it round and let go at the moon. The arm rests
-        // at -40deg; it finishes the whip pointing where the kunai goes, after a wind-up 150deg the other way.
-        const throwAngle = moonInView ? deg(moonNow.y - handNow.y, moonNow.x - handNow.x) : -32;
-        const whipTo = throwAngle + 40;
+        // 3. Catch (with a little recoil), wind the arm back behind, then an overhand whip that lets go pointing at
+        // the moon. The arm rests pointing 76deg (down at the side); angles only increase from the wind-up on,
+        // so the arm swings up over the shoulder and follows through to rest, a full turn later.
+        const REST = 76;
+        const WIND = 165; // back, behind the ninja (it faces right)
+        let throwAngle = moonInView ? deg(moonNow.y - handNow.y, moonNow.x - handNow.x) : -32;
+        const releaseAt = throwAngle;
+        while (throwAngle <= WIND + 30) throwAngle += 360;
         tl.set(k, { autoAlpha: 0 })
             .set(held, { autoAlpha: 1 })
-            .to(arm, { rotate: 22, transformOrigin: "50% 50%", duration: 0.08, ease: "power2.out" })
+            .set(arm, { rotate: 0, transformOrigin: "50% 50%" })
+            .to(arm, { rotate: 14, duration: 0.08, ease: "power2.out" })
             .to(arm, { rotate: 0, duration: 0.25, ease: "power2.inOut" })
-            .to(arm, { rotate: whipTo - 150, duration: 0.5, ease: "power2.inOut" }, "+=0.1")
-            .to(arm, { rotate: whipTo, duration: 0.14, ease: "power4.in" })
+            .to(arm, { rotate: WIND - REST, duration: 0.5, ease: "power2.inOut" }, "+=0.1")
+            .to(arm, { rotate: throwAngle - REST, duration: 0.16, ease: "power4.in" })
             .set(held, { autoAlpha: 0 }, "-=0.03")
             .set(
                 k,
@@ -265,14 +270,15 @@ export function Contact() {
                     autoAlpha: 1,
                     x: () => centre(held).x,
                     y: () => centre(held).y,
-                    rotate: () => (moonInView ? deg(centre(moon!).y - centre(held).y, centre(moon!).x - centre(held).x) : throwAngle),
+                    rotate: () => (moonInView ? deg(centre(moon!).y - centre(held).y, centre(moon!).x - centre(held).x) : releaseAt),
                     scale: heldScale,
                 },
                 "<",
             );
         if (moonInView) throwAtMoon(0.8);
-        else throwOff(throwAngle, 0.5);
-        tl.to(arm, { rotate: 0, duration: 0.6, ease: "power2.out" }, moonInView ? "<-0.5" : "<");
+        else throwOff(releaseAt, 0.5);
+        // follow through, round and down to rest (a full turn on from where it started)
+        tl.to(arm, { rotate: 360, duration: 0.6, ease: "power2.out" }, moonInView ? "<-0.5" : "<").set(arm, { rotate: 0 });
     };
 
     /**
