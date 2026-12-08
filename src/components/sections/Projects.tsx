@@ -3,10 +3,9 @@
 import { useRef } from "react";
 import { FaArrowRight, FaCheck, FaExternalLinkAlt, FaGithub, FaHourglassHalf, FaLock } from "react-icons/fa";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
-import { chapterFor, projects, socials, type Project } from "@/data/content";
+import { projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
-import { Narration } from "@/components/story/Narration";
 import { MiniNinja, RooftopScene } from "@/components/story/scenes";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
@@ -199,7 +198,7 @@ export function Projects() {
                         const drop = k === surfaces.length - 2;
                         // take off a little before the edge, land a little past the next one
                         // (it leaps up from the same roof it drops back down to at the end)
-                        // (a short run-up: the narrator box covers the ninja's spot when the section pins)
+                        // (a short run-up, so it is seen standing on the roof when the section pins)
                         const a = from.r - (first ? 80 : 34);
                         const b = to.l + (drop ? DROP : 34);
                         if (X >= a && X <= b) {
@@ -269,7 +268,7 @@ export function Projects() {
                 </div>
             </div>
             <div ref={track} className="relative z-30 flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
-                {/* Intro panel (the track sits above the riding ninja, so at first it waits on the roof behind the narrator box) */}
+                {/* Intro panel (the track sits above the riding ninja) */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">
                     <SectionHeader number="04" label="Missions" title="Completed missions." accent="#fbbf24" />
                     <p className="mt-6 max-w-sm text-white/60">
@@ -278,7 +277,6 @@ export function Projects() {
                     <p className="mt-3 hidden items-center gap-1.5 text-sm text-white/40 md:flex">
                         Keep scrolling <FaArrowRight size={11} />
                     </p>
-                    <Narration text={chapterFor("projects").narration} className="mt-8" tilt={-1.2} />
                 </div>
 
                 {projects.map((p, i) => (
