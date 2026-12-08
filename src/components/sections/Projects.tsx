@@ -118,7 +118,9 @@ export function Projects() {
                         start: "top top",
                         end: () => `+=${distance()}`,
                         pin: true,
-                        scrub: 1,
+                        // Locked to the scroll position (Lenis already smooths it). A lagging scrub would still be
+                        // catching up sideways when the pin releases, so the last panel would scroll away unseen.
+                        scrub: true,
                         invalidateOnRefresh: true,
                     },
                 });
@@ -127,11 +129,11 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
-                // Story mode: the skyline scrolls by at two depths (same smoothing as the missions, so it also
+                // Story mode: the skyline scrolls by at two depths (in step with the missions, so it also
                 // drives the riding ninja below)
                 const skyline = gsap.timeline({
                     defaults: { ease: "none" },
-                    scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: 1, invalidateOnRefresh: true },
+                    scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: true, invalidateOnRefresh: true },
                 })
                     .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
                     .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
