@@ -4,8 +4,8 @@ import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from 
 import { FaArrowRight } from "react-icons/fa";
 import { sendEmail } from "@/lib/actions/send-email";
 import { chapterFor, socials } from "@/data/content";
-import { isStoryOn } from "@/lib/story";
-import { gsap } from "@/lib/gsap";
+import { isStoryOn, useStoryMode } from "@/lib/story";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
@@ -60,6 +60,78 @@ export function Contact() {
     const section = useRef<HTMLElement>(null);
     const topRod = useRef<HTMLDivElement>(null);
     const blade = useRef<HTMLDivElement>(null);
+
+    const story = useStoryMode();
+
+    /**
+     * Story mode finale: when the page bottoms out, the section holds while its content fades away and the
+     * camera pans and zooms onto the ninja on the tower, bringing it to the centre with the moon swelling
+     * behind it. Positions are measured each frame (the moon is still rising with the page scroll), and the
+     * zooms are centred on the points being moved, so each only needs a translate.
+     */
+    useGSAP(
+        () => {
+            if (!story) return;
+            const mm = gsap.matchMedia();
+            mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+                const sec = section.current!;
+                const tower = sec.querySelector<SVGSVGElement>(".epi-tower");
+                const focus = sec.querySelector<SVGCircleElement>(".epi-focus");
+                const rig = document.querySelector<HTMLElement>(".sky-moon-rig");
+                const moon = document.querySelector<HTMLElement>(".sky-moon");
+                const content = sec.querySelector<HTMLElement>(".contact-content");
+                if (!tower || !focus || !rig || !moon || !content) return;
+
+                const ZOOM = 2.6; // the ninja
+                const MOON_ZOOM = 4.2;
+                const cam = { tx: 0, ty: 0, mx: 0, my: 0 };
+                const centre = (el: Element) => {
+                    const r = el.getBoundingClientRect();
+                    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+                };
+                const ease = gsap.parseEase("power2.inOut");
+                const apply = (p: number) => {
+                    const e = ease(p);
+                    const W = window.innerWidth;
+                    const H = window.innerHeight;
+                    // where each point would be without the camera (the zooms are centred on them)
+                    const f = centre(focus);
+                    const n = { x: f.x - cam.tx, y: f.y - cam.ty };
+                    const m0 = centre(moon);
+                    const m = { x: m0.x - cam.mx, y: m0.y - cam.my };
+                    cam.tx = (W / 2 - n.x) * e;
+                    cam.ty = (H * 0.64 - n.y) * e;
+                    cam.mx = (W / 2 - m.x) * e;
+                    cam.my = (H * 0.5 - m.y) * e;
+                    gsap.set(tower, { x: cam.tx, y: cam.ty, scale: 1 + (ZOOM - 1) * e, transformOrigin: "50% 20%" });
+                    gsap.set(rig, {
+                        x: cam.mx,
+                        y: cam.my,
+                        scale: 1 + (MOON_ZOOM - 1) * e,
+                        transformOrigin: "50% 50%",
+                        filter: `brightness(${1 + 0.18 * e})`,
+                    });
+                    gsap.set(content, { autoAlpha: 1 - gsap.utils.clamp(0, 1, p / 0.3) });
+                };
+
+                ScrollTrigger.create({
+                    trigger: sec,
+                    start: "bottom bottom",
+                    end: "+=140%",
+                    pin: true,
+                    onUpdate: (self) => apply(self.progress),
+                    onRefresh: (self) => apply(self.progress),
+                });
+
+                return () => {
+                    gsap.set([tower, rig], { clearProps: "transform,filter" });
+                    gsap.set(content, { clearProps: "opacity,visibility" });
+                };
+            });
+            return () => mm.revert();
+        },
+        { scope: section, dependencies: [story], revertOnUpdate: true },
+    );
 
     const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
@@ -254,7 +326,7 @@ export function Contact() {
             <EpilogueScene />
             <Toast toast={toast} onClose={closeToast} />
 
-            <div className="mx-auto max-w-7xl">
+            <div className="contact-content mx-auto max-w-7xl">
                 <SectionHeader number="05" label="Send a scroll" title="Let's build" accent="#34d399" />
                 <RevealHeading
                     text="something cool."

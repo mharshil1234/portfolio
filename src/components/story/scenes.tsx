@@ -369,15 +369,15 @@ export function EpilogueScene() {
                 </g>
                 {/* the ninja on the ridge, facing up toward the moon (up and to the right) */}
                 <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
-                    <path d="M122 172 L118 150 L124 128 M138 172 L140 150 L134 128" fill="none" strokeWidth="7" strokeLinecap="round" />
+                    <path d="M122 172 L118 150 L124 128 M138 172 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" />
                     <path d="M118 130 C116 112 120 98 130 94 C140 98 144 112 140 130 Z" />
                     <path d="M120 136 L112 98" fill="none" strokeWidth="2.5" />
                     <circle cx="133" cy="84" r="9" />
-                    <path d="M128 102 L118 120" fill="none" strokeWidth="5" strokeLinecap="round" />
+                    <path d="M128 102 L118 120" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" />
                     {/* throwing arm: rotates about the shoulder (138,102), the centre of its invisible pivot box */}
                     <g className="epi-arm">
                         <rect x="93" y="57" width="90" height="90" fill="none" stroke="none" />
-                        <path d="M138 102 L150 92" fill="none" strokeWidth="5" strokeLinecap="round" />
+                        <path d="M138 102 L150 92" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" />
                         <circle className="epi-hand" cx="150" cy="92" r="2" fill="transparent" stroke="none" />
                         {/* the kunai it catches, held by the handle, point outward along the arm */}
                         <g className="epi-held" opacity="0" stroke="none" transform="translate(150 92) rotate(-40) scale(0.5) translate(-31 -15)">
@@ -385,6 +385,8 @@ export function EpilogueScene() {
                         </g>
                     </g>
                 </g>
+                {/* the point the Contact finale centres and zooms on: the ninja's chest */}
+                <circle className="epi-focus" cx="130" cy="128" r="1" fill="none" />
                 <path className="epi-tail" d="M126 82 C114 80 102 86 88 82" stroke="#c4161c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
                 <path className="epi-tail" d="M126 85 C116 88 106 94 92 94" stroke="#c4161c" strokeWidth="2" fill="none" strokeLinecap="round" />
             </svg>
