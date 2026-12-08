@@ -3,17 +3,71 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { profile } from "@/data/content";
+import { chapterFor, profile } from "@/data/content";
+import { useStoryMode } from "@/lib/story";
 import { ScrubText, TiltCard } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
+import { Narration } from "@/components/story/Narration";
+import { OriginScene } from "@/components/story/scenes";
+
+/** Thick brush strokes, zig-zagging down the frame, that together paint the whole portrait in. */
+const BRUSH_STROKES = [
+    "M-40 30 C90 0 260 60 440 20",
+    "M440 110 C300 140 120 80 -40 130",
+    "M-40 210 C120 180 280 250 440 200",
+    "M440 300 C280 330 110 270 -40 310",
+    "M-40 400 C110 370 290 440 440 390",
+    "M440 490 C300 520 120 460 -40 500",
+];
+
+/** Story mode: the photo is painted onto the paper with brush strokes, scrubbed to scroll. */
+function PaintedPortrait() {
+    return (
+        <svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" className="story-only absolute inset-0 h-full w-full" role="img" aria-label={profile.name}>
+            <defs>
+                <filter id="portrait-brush" x="-10%" y="-10%" width="120%" height="120%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="3" seed="11" result="n" />
+                    <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+                <mask id="portrait-mask" maskUnits="userSpaceOnUse" x="-50" y="-50" width="500" height="600">
+                    <g filter="url(#portrait-brush)" fill="none" stroke="#fff" strokeWidth="150" strokeLinecap="round">
+                        {BRUSH_STROKES.map((d) => (
+                            <path key={d} className="portrait-stroke" d={d} />
+                        ))}
+                    </g>
+                </mask>
+            </defs>
+            <image
+                href={profile.photo}
+                width="400"
+                height="500"
+                preserveAspectRatio="xMidYMin slice"
+                mask="url(#portrait-mask)"
+                style={{ filter: "grayscale(35%)" }}
+            />
+        </svg>
+    );
+}
 
 export function About() {
     const root = useRef<HTMLElement>(null);
+    const story = useStoryMode();
 
     useGSAP(
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
+                if (story) {
+                    // Each brush stroke sweeps across in turn as the portrait scrolls up the screen
+                    const tl = gsap.timeline({
+                        scrollTrigger: { trigger: ".about-frame", start: "top 85%", end: "center 40%", scrub: 0.8 },
+                    });
+                    gsap.utils.toArray<SVGPathElement>(".portrait-stroke").forEach((p, i) => {
+                        const len = p.getTotalLength();
+                        tl.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, ease: "power1.inOut", duration: 1 }, i * 0.7);
+                    });
+                    return;
+                }
                 // Photo parallax inside its frame
                 gsap.fromTo(
                     ".about-photo",
@@ -34,11 +88,12 @@ export function About() {
                 });
             });
         },
-        { scope: root },
+        { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
     return (
         <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
+            <OriginScene />
             <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
                 <TiltCard className="mx-auto w-full max-w-md" max={6}>
                     <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
@@ -47,8 +102,9 @@ export function About() {
                             alt={profile.name}
                             fill
                             sizes="(min-width: 768px) 40vw, 90vw"
-                            className="about-photo object-cover object-[50%_15%] grayscale-[35%] will-change-transform"
+                            className="about-photo classic-only object-cover object-[50%_15%] grayscale-[35%] will-change-transform"
                         />
+                        <PaintedPortrait />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/80 via-transparent to-transparent" />
                         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(5,5,5,0.7))]" />
                     </div>
@@ -64,6 +120,7 @@ export function About() {
                 <div>
                     <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
                     <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
+                    <Narration text={chapterFor("about").narration} className="mt-12" />
                 </div>
             </div>
         </section>
