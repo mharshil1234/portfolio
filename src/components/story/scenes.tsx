@@ -371,20 +371,25 @@ export function EpilogueScene() {
                 <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
                     {/* katana strapped across the back, drawn first so the body hides it: only the wrapped hilt (over
                         the shoulder, behind the head) and the scabbard's end (below the far hip) show */}
-                    <path d="M142 140 L117 101" fill="none" strokeWidth="6" strokeLinecap="round" />
-                    <path d="M142 140 L117 101" fill="none" stroke={SILHOUETTE} strokeWidth="3.6" strokeLinecap="round" />
-                    <ellipse cx="116" cy="98.6" rx="4" ry="1.5" transform="rotate(-57 116 98.6)" strokeWidth="1" />
-                    <path d="M115 96.8 L108.2 86" fill="none" stroke="#2a1d14" strokeWidth="3.2" strokeLinecap="round" />
-                    <path d="M113.6 94.2 L112.2 93.6 M112 91.6 L110.6 91 M110.4 89 L109 88.4" fill="none" stroke="#7a1015" strokeWidth="1" />
-                    <path d="M122 172 L118 150 L124 128 M138 172 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" />
-                    <path d="M118 130 C116 112 120 98 130 94 C140 98 144 112 140 130 Z" />
+                    <path d="M139 135 L117.4 101.6" fill="none" strokeWidth="6" strokeLinecap="round" />
+                    <path d="M139 135 L117.4 101.6" fill="none" stroke={SILHOUETTE} strokeWidth="3.6" strokeLinecap="round" />
+                    <ellipse cx="116.4" cy="99.7" rx="4" ry="1.5" transform="rotate(-57 116.4 99.7)" strokeWidth="1" />
+                    <path d="M115.5 98.1 L110.6 90.4" fill="none" stroke="#2a1d14" strokeWidth="3.2" strokeLinecap="round" />
+                    <path d="M114.2 95.8 L112.8 95.2 M112.7 93.4 L111.3 92.8" fill="none" stroke="#7a1015" strokeWidth="1" />
+                    {/* legs (a slight bend at the knee) and feet */}
+                    <path d="M122 171 L118 150 L124 128 M138 171 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M122.6 171.6 L116.4 171.6 M137.6 171.6 L144.6 171.6" fill="none" stroke={SILHOUETTE} strokeWidth="4.4" strokeLinecap="round" />
+                    {/* body, a touch broader at the shoulders */}
+                    <path d="M118 130 C115 112 118.6 97.4 130 93.6 C141.4 97.4 145 112 141 130 Z" />
                     <circle cx="133" cy="84" r="9" />
-                    <path d="M128 102 L118 120" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" />
+                    {/* far arm, bent a little, with a fist */}
+                    <path d="M128 102 L121.6 111 L118.4 119.4" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                    <circle cx="118" cy="121" r="3" fill={SILHOUETTE} stroke="none" />
                     {/* throwing arm, resting at the side (pointing 76deg, down and a little forward): rotates about the
                         shoulder (138,102), the centre of its invisible pivot box */}
                     <g className="epi-arm">
                         <rect x="76" y="40" width="124" height="124" fill="none" stroke="none" />
-                        <path d="M138 102 L143 122" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" />
+                        <path d="M138 102 L141.8 112.4 L143 121.6" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
                         <circle className="epi-hand" cx="143.5" cy="123.5" r="3.2" fill={SILHOUETTE} stroke="none" />
                         {/* the kunai it catches, held by the handle, point outward along the arm */}
                         <g className="epi-held" opacity="0" stroke="none" transform="translate(143.5 123.5) rotate(76) scale(0.5) translate(-31 -15)">
