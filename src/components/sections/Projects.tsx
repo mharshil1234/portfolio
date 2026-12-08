@@ -3,9 +3,11 @@
 import { useRef } from "react";
 import { FaArrowRight, FaCheck, FaExternalLinkAlt, FaGithub, FaHourglassHalf, FaLock } from "react-icons/fa";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { projects, socials, type Project } from "@/data/content";
+import { chapterFor, projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
+import { Narration } from "@/components/story/Narration";
+import { RooftopScene } from "@/components/story/scenes";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
 
@@ -125,6 +127,29 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
+                // Story mode: the skyline scrolls by at two depths while the runner sprints along the near roof
+                const runner = root.current!.querySelector<HTMLElement>(".roof-runner .mini-ninja");
+                let idle: number | undefined;
+                gsap.timeline({
+                    defaults: { ease: "none" },
+                    scrollTrigger: {
+                        trigger: root.current,
+                        start: "top top",
+                        end: () => `+=${distance()}`,
+                        scrub: 1,
+                        invalidateOnRefresh: true,
+                        onUpdate: (self) => {
+                            if (!runner || Math.abs(self.getVelocity()) < 30) return;
+                            runner.classList.add("is-running");
+                            runner.style.transform = `scaleX(${self.direction < 0 ? -1 : 1})`;
+                            clearTimeout(idle);
+                            idle = window.setTimeout(() => runner.classList.remove("is-running"), 160);
+                        },
+                    },
+                })
+                    .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
+                    .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
+
                 gsap.to(".projects-bar", {
                     scaleX: 1,
                     ease: "none",
@@ -144,6 +169,7 @@ export function Projects() {
 
     return (
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
+            <RooftopScene />
             <div ref={track} className="flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">
@@ -154,6 +180,7 @@ export function Projects() {
                     <p className="mt-3 hidden items-center gap-1.5 text-sm text-white/40 md:flex">
                         Keep scrolling <FaArrowRight size={11} />
                     </p>
+                    <Narration text={chapterFor("projects").narration} className="mt-8" tilt={-1.2} />
                 </div>
 
                 {projects.map((p, i) => (
@@ -179,7 +206,7 @@ export function Projects() {
                 </div>
             </div>
 
-            <div className="absolute inset-x-[8vw] bottom-10 hidden h-px bg-white/10 md:block">
+            <div className="classic-only absolute inset-x-[8vw] bottom-10 hidden h-px bg-white/10 md:block">
                 <div className="projects-bar h-full origin-left scale-x-0 bg-gradient-to-r from-red-500 via-orange-400 to-amber-300" />
             </div>
         </section>

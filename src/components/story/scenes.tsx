@@ -291,3 +291,45 @@ export function VillageScene() {
         </div>
     );
 }
+
+/**
+ * Chapter IV: a rooftop run. Two skyline layers (castle towers far away, a continuous tiled roof up close)
+ * that the Missions section scrolls sideways at different speeds, and a ninja sprinting along the near roof.
+ * The section drives the motion (see Projects.tsx); this only draws it.
+ */
+export function RooftopScene() {
+    // far skyline: the village rooftops, taller and repeated
+    const far = VILLAGE.map(pagoda).join(" ");
+    return (
+        <div className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block" aria-hidden>
+            <div className="roof-far absolute bottom-[14vh] left-0 flex h-[34vh] w-[250vw] opacity-70">
+                {[0, 1, 2].map((i) => (
+                    <svg key={i} viewBox="0 0 1440 300" preserveAspectRatio="none" className="h-full w-[84vw] shrink-0">
+                        <path d={far} fill="none" stroke="rgba(255,236,200,0.1)" strokeWidth="3" />
+                        <path d={far} fill="#0a0a12" />
+                    </svg>
+                ))}
+            </div>
+            <div className="roof-near absolute bottom-0 left-0 flex h-[16vh] w-[400vw]">
+                {[0, 1, 2, 3].map((i) => (
+                    <svg key={i} viewBox="0 0 1440 120" preserveAspectRatio="none" className="h-full w-[100vw] shrink-0">
+                        <path
+                            d={`M0 30 L1440 30 L1440 120 L0 120 Z ${Array.from({ length: 8 }, (_, k) => `M${k * 180 + 70} 30 L${k * 180 + 90} 14 L${k * 180 + 110} 30 Z`).join(" ")}`}
+                            fill={SILHOUETTE}
+                        />
+                        <path d="M0 30 L1440 30" stroke="rgba(255,236,200,0.18)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                        {Array.from({ length: 24 }, (_, k) => (
+                            <path key={k} d={`M${k * 60 + 30} 34 L${k * 60 + 30} 120`} stroke="rgba(255,255,255,0.035)" strokeWidth="2" />
+                        ))}
+                    </svg>
+                ))}
+            </div>
+            {/* the runner, on top of the near roof (its top edge is 25% down the 16vh band) */}
+            <div className="roof-runner absolute bottom-[12vh] left-[10vw]">
+                <div className="mini-ninja">
+                    <MiniNinja width={44} />
+                </div>
+            </div>
+        </div>
+    );
+}
