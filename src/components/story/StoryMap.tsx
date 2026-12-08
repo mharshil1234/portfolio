@@ -6,24 +6,9 @@ import { ScrollTrigger } from "@/lib/gsap";
 import { chapters } from "@/data/content";
 import { useIntroDone } from "@/lib/intro";
 import { useStoryMode } from "@/lib/story";
+import { MiniNinja } from "./scenes";
 
 const STOPS = [{ id: "hero", label: "Prologue", short: "序" }, ...chapters.map((c) => ({ id: c.id, label: c.title, short: c.kanji.replace("第", "").replace("章", "") }))];
-
-/** Small running ninja: arms and legs swing (CSS) while the page is moving. */
-function MiniNinja() {
-    const limb = { stroke: "#ece6da", strokeWidth: 2.6, strokeLinecap: "round" as const };
-    return (
-        <svg viewBox="0 0 24 30" width="22" height="28" className="overflow-visible" aria-hidden>
-            <path d="M15 5 C19 4 21 2 24 3" stroke="#c4161c" strokeWidth={1.6} fill="none" strokeLinecap="round" />
-            <circle cx="12" cy="5.5" r="4" fill="#ece6da" />
-            <line className="limb arm-a" x1="12" y1="11" x2="12" y2="18" {...limb} />
-            <line className="limb leg-a" x1="12" y1="18.5" x2="12" y2="28" {...limb} />
-            <path d="M12 9.5 L12 19" stroke="#ece6da" strokeWidth={4.2} strokeLinecap="round" />
-            <line className="limb leg-b" x1="12" y1="18.5" x2="12" y2="28" {...limb} />
-            <line className="limb arm-b" x1="12" y1="11" x2="12" y2="18" {...limb} />
-        </svg>
-    );
-}
 
 /**
  * The story's progress map, fixed at the bottom of the screen: a brush line with a stop per chapter

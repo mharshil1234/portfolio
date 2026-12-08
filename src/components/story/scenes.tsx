@@ -11,6 +11,22 @@ import { gsap, useGSAP } from "@/lib/gsap";
 const SILHOUETTE = "#07070c";
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
+/** Small running ninja: arms and legs swing (CSS) while the page is moving. */
+export function MiniNinja({ width = 22 }: { width?: number }) {
+    const limb = { stroke: "#ece6da", strokeWidth: 2.6, strokeLinecap: "round" as const };
+    return (
+        <svg viewBox="0 0 24 30" width={width} height={(width * 28) / 22} className="overflow-visible" aria-hidden>
+            <path d="M15 5 C19 4 21 2 24 3" stroke="#c4161c" strokeWidth={1.6} fill="none" strokeLinecap="round" />
+            <circle cx="12" cy="5.5" r="4" fill="#ece6da" />
+            <line className="limb arm-a" x1="12" y1="11" x2="12" y2="18" {...limb} />
+            <line className="limb leg-a" x1="12" y1="18.5" x2="12" y2="28" {...limb} />
+            <path d="M12 9.5 L12 19" stroke="#ece6da" strokeWidth={4.2} strokeLinecap="round" />
+            <line className="limb leg-b" x1="12" y1="18.5" x2="12" y2="28" {...limb} />
+            <line className="limb arm-b" x1="12" y1="11" x2="12" y2="18" {...limb} />
+        </svg>
+    );
+}
+
 /** Cherry petals drifting right to left across a scene, forever. */
 function usePetals(scope: RefObject<HTMLElement | null>) {
     useGSAP(
@@ -185,5 +201,93 @@ export function ThrowingNinja({ className = "" }: { className?: string }) {
                 <path className="throw-arm" d="M56 80 L40 64 L30 46" {...limb} strokeWidth={8} />
             </g>
         </svg>
+    );
+}
+
+/** Rooftops for the village skyline: [x, width, height, tiers] in a 1440-wide frame. */
+const VILLAGE = [
+    [0, 170, 90, 1], [150, 120, 140, 2], [260, 190, 70, 1], [430, 110, 190, 3], [530, 200, 95, 1],
+    [720, 140, 130, 2], [850, 210, 80, 1], [1050, 120, 170, 3], [1160, 170, 100, 1], [1320, 140, 125, 2],
+] as const;
+
+/** A curved pagoda roof (eaves flick up at both ends) over a block, repeated per tier. */
+function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
+    const base = 300;
+    let d = `M${x + w * 0.12} ${base} L${x + w * 0.12} ${base - h * 0.45} L${x + w * 0.88} ${base - h * 0.45} L${x + w * 0.88} ${base} Z `;
+    for (let t = 0; t < tiers; t++) {
+        const y = base - h * 0.45 - t * (h * 0.55) / tiers;
+        const inset = t * w * 0.12;
+        const l = x + inset - 8;
+        const r = x + w - inset + 8;
+        const peak = y - (h * 0.4) / tiers;
+        d += `M${l} ${y - 6} C${l + 14} ${y} ${l + w * 0.2} ${peak + 4} ${(l + r) / 2} ${peak} C${r - w * 0.2} ${peak + 4} ${r - 14} ${y} ${r} ${y - 6} L${r - 10} ${y + 4} L${l + 10} ${y + 4} Z `;
+    }
+    return d;
+}
+
+/**
+ * Chapter III: a village at night. A string of lanterns crosses the sky and lights up one by one as you
+ * scroll, and a ninja walks the rooftops from one clan's banner to the next.
+ */
+export function VillageScene() {
+    const ref = useRef<HTMLDivElement>(null);
+    const LANTERNS = 9;
+
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add(MOTION_OK, () => {
+                const st = { trigger: ref.current, start: "top 75%", end: "bottom 60%", scrub: 0.6 };
+                gsap.fromTo(".vil-glow", { opacity: 0.12 }, { opacity: 1, stagger: 0.25, ease: "power2.out", scrollTrigger: st });
+                gsap.fromTo(".vil-walker", { left: "4%" }, { left: "92%", ease: "none", scrollTrigger: { trigger: ref.current, start: "top 60%", end: "bottom 40%", scrub: 0.5 } });
+                gsap.fromTo(".vil-roofs", { yPercent: 12 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: true } });
+            });
+            mm.add("(prefers-reduced-motion: reduce)", () => {
+                gsap.set(".vil-glow", { opacity: 1 });
+            });
+            return () => mm.revert();
+        },
+        { scope: ref },
+    );
+
+    return (
+        <div
+            ref={ref}
+            className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_93%,transparent)] md:block"
+            aria-hidden
+        >
+            {/* lantern string across the top */}
+            <svg viewBox="0 0 1440 160" preserveAspectRatio="none" className="absolute inset-x-0 top-6 h-40 w-full">
+                <path d="M-20 20 Q720 150 1460 20" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {Array.from({ length: LANTERNS }, (_, i) => {
+                const f = (i + 1) / (LANTERNS + 1);
+                // follow the rope's curve (quadratic, sagging to the middle)
+                const sag = 4 * f * (1 - f);
+                return (
+                    <span key={i} className="absolute -translate-x-1/2" style={{ left: `${f * 100}%`, top: `calc(1.5rem + ${0.125 + sag * 0.56} * 10rem)` }}>
+                        <span className="mx-auto block h-3 w-px bg-white/25" />
+                        <span className="relative block h-7 w-5 rounded-[45%] bg-[#3a0f0a]">
+                            <span className="vil-glow absolute inset-0 rounded-[45%] bg-gradient-to-b from-[#ff8a3d] to-[#c4161c] opacity-[0.12] shadow-[0_0_28px_rgba(255,120,50,0.7)]" />
+                        </span>
+                    </span>
+                );
+            })}
+
+            {/* rooftops along the bottom, with the walker on the street in front */}
+            <div className="vil-roofs absolute inset-x-0 bottom-0 h-[38%]">
+                <svg viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                    {/* moonlit rim on the roof edges, then the solid silhouette */}
+                    <path d={VILLAGE.map(pagoda).join(" ")} fill="none" stroke="rgba(255,236,200,0.16)" strokeWidth="3" />
+                    <path d={VILLAGE.map(pagoda).join(" ")} fill={SILHOUETTE} />
+                    <rect x="0" y="296" width="1440" height="4" fill={SILHOUETTE} />
+                </svg>
+                <div className="vil-walker absolute bottom-[1%] left-[4%]">
+                    <div className="mini-ninja is-running">
+                        <MiniNinja width={34} />
+                    </div>
+                </div>
+            </div>
+        </div>
     );
 }

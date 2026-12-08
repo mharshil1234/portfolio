@@ -4,9 +4,11 @@ import Image from "next/image";
 import { useRef } from "react";
 import { FiCalendar, FiExternalLink, FiGithub, FiLinkedin } from "react-icons/fi";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { clubs } from "@/data/content";
+import { chapterFor, clubs } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { SectionHeader } from "@/components/ui/ninja";
+import { Narration } from "@/components/story/Narration";
+import { VillageScene } from "@/components/story/scenes";
 
 /** A nobori war banner: unfurls downward on scroll, then sways gently on its pole. */
 function ClanBanner({ club, index }: { club: (typeof clubs)[number]; index: number }) {
@@ -93,9 +95,11 @@ function ClanBanner({ club, index }: { club: (typeof clubs)[number]; index: numb
 
 export function Clubs() {
     return (
-        <section id="clubs" className="relative z-10 px-6 py-32 sm:py-40">
+        <section id="clubs" className="relative z-10 px-6 py-32 sm:py-40 story:md:pb-72">
+            <VillageScene />
             <div className="mx-auto max-w-6xl">
                 <SectionHeader number="03" label="Clans" title="Clans & dojos." accent="#f87171" className="mb-20" />
+                <Narration text={chapterFor("clubs").narration} className="-mt-8 mb-20" tilt={-1} />
                 <div className="grid gap-16 md:grid-cols-2 md:gap-12">
                     {clubs.map((club, i) => (
                         <ClanBanner key={club.name} club={club} index={i} />

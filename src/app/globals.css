@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
+/* `story:` applies a utility only while story mode is on (no `story-off` class on <html>) */
+@custom-variant story (&:where(html:not(.story-off) *));
+
 @theme inline {
     --font-sans: var(--font-geist-sans);
     --font-mono: var(--font-geist-mono);
