@@ -167,7 +167,7 @@ export function Contact() {
          * the moon and it brightens for a moment.
          */
         const throwAtMoon = (duration: number) => {
-            const ping = q<HTMLElement>(".k-ping", section.current!);
+            const ping = document.querySelector<HTMLElement>(".k-ping")!;
             tl.set(streak, { scaleX: 0 })
                 .to(k, {
                     x: () => centre(moon!).x,
@@ -322,113 +322,120 @@ export function Contact() {
     };
 
     return (
-        <section id="contact" ref={section} className="relative z-10 px-6 py-32 sm:py-40">
-            <EpilogueScene />
+        <>
+            {/* Story mode: the kunai that carries the rolled-up letter (a point on screen: its handle), and the
+                glint where it strikes the moon. Outside the section: the finale pins it, and a pinned (transformed)
+                parent would make these fixed elements, and the Toast, position against it instead of the screen. */}
+            <div ref={blade} className="story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
+                <div className="k-streak absolute right-[21px] top-[-1px] h-[2px] w-[280px] origin-right bg-gradient-to-l from-white/70 to-transparent" />
+                <svg viewBox="0 0 100 30" className="absolute -left-[31px] -top-[15px] h-[30px] w-[100px] overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
+                    <KunaiShape />
+                    <path className="k-glint" d="M99 3 L101 13 L111 15 L101 17 L99 27 L97 17 L87 15 L97 13 Z" fill="#fff" />
+                </svg>
+            </div>
+            <div className="k-ping story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
+                <svg viewBox="-20 -20 40 40" className="absolute -left-6 -top-6 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]">
+                    <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fff" />
+                </svg>
+            </div>
+
             <Toast toast={toast} onClose={closeToast} />
 
-            <div className="contact-content mx-auto max-w-7xl">
-                <SectionHeader number="05" label="Send a scroll" title="Let's build" accent="#34d399" />
-                <RevealHeading
-                    text="something cool."
-                    delay={0.15}
-                    className="text-5xl font-black leading-[0.95] tracking-tight text-orange-400 sm:text-6xl lg:text-7xl"
-                />
-                <Narration text={chapterFor("contact").narration} className="mt-10" tilt={1.5} />
+            {/* The finale pins the section, wrapping it in a spacer; this wrapper keeps that out of React's way */}
+            <div>
+                <section id="contact" ref={section} className="relative z-10 px-6 py-32 sm:py-40">
+                    <EpilogueScene />
 
-                <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
-                    {/* The letter */}
-                    <div className="relative">
-                        <div ref={topRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
+                    <div className="contact-content mx-auto max-w-7xl">
+                        <SectionHeader number="05" label="Send a scroll" title="Let's build" accent="#34d399" />
+                        <RevealHeading
+                            text="something cool."
+                            delay={0.15}
+                            className="text-5xl font-black leading-[0.95] tracking-tight text-orange-400 sm:text-6xl lg:text-7xl"
+                        />
+                        <Narration text={chapterFor("contact").narration} className="mt-10" tilt={1.5} />
 
-                        {/* Story mode: the kunai that carries the rolled-up letter (a point on screen: its handle) */}
-                        <div ref={blade} className="story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
-                            <div className="k-streak absolute right-[21px] top-[-1px] h-[2px] w-[280px] origin-right bg-gradient-to-l from-white/70 to-transparent" />
-                            <svg viewBox="0 0 100 30" className="absolute -left-[31px] -top-[15px] h-[30px] w-[100px] overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
-                                <KunaiShape />
-                                <path className="k-glint" d="M99 3 L101 13 L111 15 L101 17 L99 27 L97 17 L87 15 L97 13 Z" fill="#fff" />
-                            </svg>
-                        </div>
-                        {/* ...and the glint where it strikes the moon */}
-                        <div className="k-ping story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
-                            <svg viewBox="-20 -20 40 40" className="absolute -left-6 -top-6 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]">
-                                <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fff" />
-                            </svg>
-                        </div>
+                        <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
+                            {/* The letter */}
+                            <div className="relative">
+                                <div ref={topRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
 
-                        {/* Confirmation shown under the rolled-up letter */}
-                        <div
-                            ref={sent}
-                            role="status"
-                            className="invisible absolute inset-x-0 top-10 flex items-center justify-center gap-5 opacity-0"
-                        >
-                            <Hanko size={72} rotate={-8}>
-                                SENT
-                            </Hanko>
-                            <div>
-                                <p className="text-2xl font-black">Message sent.</p>
-                                <p className="text-white/60">I&apos;ll get back to you soon.</p>
-                            </div>
-                        </div>
-
-                        <div ref={paper} className="paper relative px-7 pb-10 pt-8 text-ink sm:px-10">
-                            <p className="mb-2 text-2xl font-black italic text-ink/80">Dear Harshil,</p>
-                            <p className="mb-6 text-sm text-ink/55">Write me a message. I read every one.</p>
-                            <form onSubmit={onSubmit} className="space-y-8">
-                                <div className="grid gap-8 sm:grid-cols-2">
-                                    <Field name="name" label="Your name" value={form.name} onChange={onChange} />
-                                    <Field name="email" label="Email" type="email" value={form.email} onChange={onChange} />
-                                </div>
-                                <Field name="message" label="Tell me about your idea" value={form.message} onChange={onChange} multiline />
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="group inline-flex items-center gap-3 rounded-sm bg-ink py-2 pl-2 pr-6 font-semibold text-paper transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                                {/* Confirmation shown under the rolled-up letter */}
+                                <div
+                                    ref={sent}
+                                    role="status"
+                                    className="invisible absolute inset-x-0 top-10 flex items-center justify-center gap-5 opacity-0"
                                 >
-                                    <Hanko size={38} rotate={-4}>
-                                        <Shuriken size={20} />
+                                    <Hanko size={72} rotate={-8}>
+                                        SENT
                                     </Hanko>
-                                    {loading ? (
-                                        <>
-                                            <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper/20 border-t-paper" />
-                                            Sending...
-                                        </>
-                                    ) : (
-                                        <>
-                                            Send message
-                                            <FaArrowRight className="transition-transform group-hover:translate-x-1" />
-                                        </>
-                                    )}
-                                </button>
-                            </form>
-                        </div>
-                        <div ref={bottomRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
-                    </div>
+                                    <div>
+                                        <p className="text-2xl font-black">Message sent.</p>
+                                        <p className="text-white/60">I&apos;ll get back to you soon.</p>
+                                    </div>
+                                </div>
 
-                    <Stagger className="flex flex-col justify-end">
-                        <p className="reveal mb-6 text-white/60">Or find me around the internet:</p>
-                        <ul className="divide-y divide-white/10 border-y border-white/10">
-                            {socials.map((s) => (
-                                <li key={s.label} className="reveal">
-                                    <a
-                                        href={s.href}
-                                        target={s.href.startsWith("http") ? "_blank" : undefined}
-                                        rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
-                                        className="group flex items-center justify-between py-5"
-                                    >
-                                        <span>
-                                            <span className="block text-2xl font-bold transition-transform duration-300 group-hover:translate-x-2">
-                                                {s.label}
-                                            </span>
-                                            <span className="block text-sm text-white/50">{s.handle}</span>
-                                        </span>
-                                        <FaArrowRight className="-rotate-45 text-white/40 transition-all duration-300 group-hover:rotate-0 group-hover:text-orange-400" />
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </Stagger>
-                </div>
+                                <div ref={paper} className="paper relative px-7 pb-10 pt-8 text-ink sm:px-10">
+                                    <p className="mb-2 text-2xl font-black italic text-ink/80">Dear Harshil,</p>
+                                    <p className="mb-6 text-sm text-ink/55">Write me a message. I read every one.</p>
+                                    <form onSubmit={onSubmit} className="space-y-8">
+                                        <div className="grid gap-8 sm:grid-cols-2">
+                                            <Field name="name" label="Your name" value={form.name} onChange={onChange} />
+                                            <Field name="email" label="Email" type="email" value={form.email} onChange={onChange} />
+                                        </div>
+                                        <Field name="message" label="Tell me about your idea" value={form.message} onChange={onChange} multiline />
+                                        <button
+                                            type="submit"
+                                            disabled={loading}
+                                            className="group inline-flex items-center gap-3 rounded-sm bg-ink py-2 pl-2 pr-6 font-semibold text-paper transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
+                                        >
+                                            <Hanko size={38} rotate={-4}>
+                                                <Shuriken size={20} />
+                                            </Hanko>
+                                            {loading ? (
+                                                <>
+                                                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper/20 border-t-paper" />
+                                                    Sending...
+                                                </>
+                                            ) : (
+                                                <>
+                                                    Send message
+                                                    <FaArrowRight className="transition-transform group-hover:translate-x-1" />
+                                                </>
+                                            )}
+                                        </button>
+                                    </form>
+                                </div>
+                                <div ref={bottomRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
+                            </div>
+
+                            <Stagger className="flex flex-col justify-end">
+                                <p className="reveal mb-6 text-white/60">Or find me around the internet:</p>
+                                <ul className="divide-y divide-white/10 border-y border-white/10">
+                                    {socials.map((s) => (
+                                        <li key={s.label} className="reveal">
+                                            <a
+                                                href={s.href}
+                                                target={s.href.startsWith("http") ? "_blank" : undefined}
+                                                rel={s.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                                                className="group flex items-center justify-between py-5"
+                                            >
+                                                <span>
+                                                    <span className="block text-2xl font-bold transition-transform duration-300 group-hover:translate-x-2">
+                                                        {s.label}
+                                                    </span>
+                                                    <span className="block text-sm text-white/50">{s.handle}</span>
+                                                </span>
+                                                <FaArrowRight className="-rotate-45 text-white/40 transition-all duration-300 group-hover:rotate-0 group-hover:text-orange-400" />
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Stagger>
+                        </div>
+                    </div>
+                </section>
             </div>
-        </section>
+        </>
     );
 }
