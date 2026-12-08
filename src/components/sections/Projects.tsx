@@ -2,12 +2,12 @@
 
 import { useRef } from "react";
 import { FaArrowRight, FaCheck, FaExternalLinkAlt, FaGithub, FaHourglassHalf, FaLock } from "react-icons/fa";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { chapterFor, projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
 import { Narration } from "@/components/story/Narration";
-import { RooftopScene } from "@/components/story/scenes";
+import { MiniNinja, RooftopScene } from "@/components/story/scenes";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
 
@@ -127,34 +127,90 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
-                // Story mode: the skyline scrolls by at two depths while the runner sprints along the near roof
-                const runner = root.current!.querySelector<HTMLElement>(".roof-runner .mini-ninja");
-                let idle: number | undefined;
+                // Story mode: the skyline scrolls by at two depths
                 gsap.timeline({
                     defaults: { ease: "none" },
-                    scrollTrigger: {
-                        trigger: root.current,
-                        start: "top top",
-                        end: () => `+=${distance()}`,
-                        scrub: 1,
-                        invalidateOnRefresh: true,
-                        onUpdate: (self) => {
-                            if (!runner || Math.abs(self.getVelocity()) < 30) return;
-                            runner.classList.add("is-running");
-                            runner.style.transform = `scaleX(${self.direction < 0 ? -1 : 1})`;
-                            clearTimeout(idle);
-                            idle = window.setTimeout(() => runner.classList.remove("is-running"), 160);
-                        },
-                    },
+                    scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: 1, invalidateOnRefresh: true },
                 })
                     .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
                     .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
+
+                // ...and a ninja rides the missions: fixed on screen, standing on whichever scroll is passing
+                // underneath, flipping across each gap to the next. It leaps up onto the first one and drops
+                // away after the last (an off-screen "surface" below the section on either end).
+                const jumper = root.current!.querySelector<HTMLElement>(".mission-jumper");
+                const body = jumper?.querySelector<HTMLElement>(".jumper-body");
+                const cards = gsap.utils.toArray<HTMLElement>(".project-card");
+                let idle: number | undefined;
+                const placeJumper = () => {
+                    if (!jumper || !body || !jumper.offsetParent || !cards.length) return;
+                    const sec = root.current!.getBoundingClientRect();
+                    const X = jumper.offsetLeft; // the ninja's fixed x on screen (section spans the viewport)
+                    const below = sec.height + 120;
+                    const surfaces = [
+                        { l: -Infinity, r: 0, y: below },
+                        // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
+                        ...cards.map((c) => {
+                            const top = c.getBoundingClientRect().top - sec.top;
+                            const l = c.querySelector(".rod-l")!.getBoundingClientRect().left - sec.left;
+                            const r = c.querySelector(".rod-r")!.getBoundingClientRect().right - sec.left;
+                            return { l, r, y: top };
+                        }),
+                        { l: 0, r: Infinity, y: below },
+                    ];
+                    surfaces[0].r = surfaces[1].l;
+                    surfaces[surfaces.length - 1].l = surfaces[surfaces.length - 2].r;
+
+                    let y = below;
+                    let spin = 0;
+                    let airborne = false;
+                    for (let k = 0; k < surfaces.length - 1; k++) {
+                        const from = surfaces[k];
+                        const to = surfaces[k + 1];
+                        // take off a little before the edge, land a little past the next one
+                        const offscreen = from.y === below || to.y === below;
+                        const margin = offscreen ? 110 : 34;
+                        const a = from.r - margin;
+                        const b = to.l + margin;
+                        if (X >= a && X <= b) {
+                            const t = (X - a) / (b - a);
+                            const height = offscreen ? 90 : 75;
+                            y = from.y + (to.y - from.y) * t - height * 4 * t * (1 - t);
+                            spin = offscreen ? 0 : t * 360;
+                            airborne = true;
+                            break;
+                        }
+                        if (X > to.l && X < to.r) y = to.y;
+                    }
+
+                    jumper.style.transform = `translate(-50%, ${y}px)`;
+                    body.style.transform = `rotate(${spin}deg)`;
+                    const st = tween.scrollTrigger;
+                    const ninja = body.firstElementChild as HTMLElement | null;
+                    if (ninja && st) {
+                        ninja.style.transform = `scaleX(${st.direction < 0 ? -1 : 1})`;
+                        if (!airborne && Math.abs(st.getVelocity()) > 30) {
+                            ninja.classList.add("is-running");
+                            clearTimeout(idle);
+                            idle = window.setTimeout(() => ninja.classList.remove("is-running"), 160);
+                        }
+                        if (airborne) ninja.classList.remove("is-running");
+                    }
+                };
+                tween.eventCallback("onUpdate", placeJumper);
+                ScrollTrigger.addEventListener("refresh", placeJumper);
+                placeJumper();
 
                 gsap.to(".projects-bar", {
                     scaleX: 1,
                     ease: "none",
                     scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: true },
                 });
+
+                return () => {
+                    ScrollTrigger.removeEventListener("refresh", placeJumper);
+                    clearTimeout(idle);
+                };
             });
 
             // Mobile: each scroll unrolls once as it enters.
@@ -170,6 +226,16 @@ export function Projects() {
     return (
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
             <RooftopScene />
+            {/* Story mode: the ninja that rides the missions (positioned by the scroll timeline above) */}
+            <div className="mission-jumper story-only pointer-events-none absolute left-[30vw] top-0 z-20 hidden md:block" aria-hidden>
+                <div className="-translate-y-full">
+                    <div className="jumper-body origin-[50%_60%]">
+                        <div className="mini-ninja">
+                            <MiniNinja width={50} />
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div ref={track} className="flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">

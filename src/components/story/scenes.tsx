@@ -294,8 +294,8 @@ export function VillageScene() {
 
 /**
  * Chapter IV: a rooftop run. Two skyline layers (castle towers far away, a continuous tiled roof up close)
- * that the Missions section scrolls sideways at different speeds, and a ninja sprinting along the near roof.
- * The section drives the motion (see Projects.tsx); this only draws it.
+ * that the Missions section scrolls sideways at different speeds. The section drives the motion
+ * (see Projects.tsx); this only draws it.
  */
 export function RooftopScene() {
     // far skyline: the village rooftops, taller and repeated
@@ -323,12 +323,6 @@ export function RooftopScene() {
                         ))}
                     </svg>
                 ))}
-            </div>
-            {/* the runner, on top of the near roof (its top edge is 25% down the 16vh band) */}
-            <div className="roof-runner absolute bottom-[12vh] left-[10vw]">
-                <div className="mini-ninja">
-                    <MiniNinja width={44} />
-                </div>
             </div>
         </div>
     );
