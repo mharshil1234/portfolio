@@ -52,7 +52,6 @@ export function Intro() {
             gsap.set(q(".ghost"), { ...leapFrom });
             gsap.set(q(".cam"), { svgOrigin: `${NINJA_IMPACT.x} ${NINJA_IMPACT.y}`, scale: 1 });
             gsap.set(q(".ground"), { scaleX: 0, transformOrigin: "50% 50%" });
-            gsap.set(q(".flames"), { scale: 0, transformOrigin: "50% 100%" });
             gsap.set(q(".splat"), { scale: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".shock"), { scale: 0.2, opacity: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".stamp"), { scale: 3, opacity: 0, transformOrigin: "50% 50%" });
@@ -115,7 +114,7 @@ export function Intro() {
                 .set(overlay, { filter: "none" }, "impact+=0.09")
                 .addLabel("hit", "impact+=0.1");
 
-            // ---- 5. Release: shake, camera punch, cracks, sparks, dust, debris, flames, and the 斬 stamp
+            // ---- 5. Release: shake, camera punch, cracks, sparks, dust, debris, a cooling blade, and the 斬 stamp
             tl.fromTo(q(".flash"), { opacity: 0.85 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, "hit")
                 .to(q(".focus"), { opacity: 0, duration: 0.55, ease: "power2.out" }, "hit")
                 .to(q(".smear"), { opacity: 0, duration: 0.25 }, "hit")
@@ -139,7 +138,9 @@ export function Intro() {
                 .to(q(".crack"), { strokeDashoffset: 0, duration: 0.45, stagger: 0.04, ease: "power2.out" }, "hit")
                 .fromTo(q(".shock"), { scale: 0.2, opacity: 0.9 }, { scale: 2.6, opacity: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, "hit")
                 .to(q(".splat"), { scale: 1, duration: 0.25, stagger: 0.015, ease: "back.out(3)" }, "hit")
-                .to(q(".flames"), { scale: 1, duration: 0.45, ease: "back.out(2)" }, "hit+=0.05")
+                // The planted blade glows white-hot, then cools to bare steel
+                .set(q(".blade-heat"), { opacity: 1 }, "hit")
+                .to(q(".blade-heat"), { opacity: 0, duration: 1.3, ease: "power1.in" }, "hit+=0.35")
                 .to(q(".embers"), { opacity: 1, duration: 0.3 }, "hit+=0.1")
                 .fromTo(
                     q(".sfx"),

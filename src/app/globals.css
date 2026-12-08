@@ -126,29 +126,6 @@ body {
     display: none;
 }
 
-/* Sword flames */
-.flame {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: flicker 0.5s ease-in-out infinite;
-}
-
-@keyframes flicker {
-    0%,
-    100% {
-        transform: scaleY(1) skewX(0deg);
-    }
-    25% {
-        transform: scaleY(1.25) skewX(-6deg);
-    }
-    50% {
-        transform: scaleY(0.85) skewX(4deg);
-    }
-    75% {
-        transform: scaleY(1.1) skewX(-2deg);
-    }
-}
-
 /* Outlined display text */
 .text-stroke {
     color: transparent;

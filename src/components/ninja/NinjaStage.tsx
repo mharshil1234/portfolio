@@ -53,15 +53,6 @@ const SPLATS = [
     [-82, -2, 2.5], [86, -4, 2.5], [-10, -44, 2], [16, -50, 3],
 ] as const;
 
-// Flames licking up the planted blade and around its base
-const FLAMES = [
-    { x: 152, y: 336, s: 0.55 }, { x: 163, y: 360, s: 0.7 }, { x: 151, y: 384, s: 0.8 },
-    { x: 163, y: 408, s: 0.9 }, { x: 152, y: 428, s: 1 }, { x: 140, y: 444, s: 1.3 },
-    { x: 157, y: 446, s: 1.7 }, { x: 175, y: 444, s: 1.25 },
-];
-
-const FLAME_PATH = "M0 0 C-9 -8 -7 -22 -1 -38 C1 -30 6 -26 5 -18 C9 -14 9 -6 0 0 Z";
-
 const CRACKS = [
     "M157 442 L128 447 L104 440 L74 449 L40 443 L8 450",
     "M157 442 L188 448 L222 440 L256 450 L296 443 L330 449",
@@ -79,7 +70,7 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
     const ink = variant === "intro" ? "#14110f" : "#ece6da";
     const isHero = variant === "hero";
 
-    // Embers drifting up from the blade, forever
+    // Embers drifting up from the cracks in the ground, forever
     useGSAP(
         () => {
             const mm = gsap.matchMedia();
@@ -88,14 +79,14 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                     gsap.fromTo(
                         el,
                         {
-                            attr: { cx: () => gsap.utils.random(140, 175), cy: () => gsap.utils.random(330, 445) },
+                            attr: { cx: () => gsap.utils.random(40, 310), cy: () => gsap.utils.random(438, 448) },
                             opacity: 1,
                             x: 0,
                             y: 0,
                         },
                         {
-                            x: () => gsap.utils.random(-50, 50),
-                            y: () => gsap.utils.random(-320, -160),
+                            x: () => gsap.utils.random(-30, 30),
+                            y: () => gsap.utils.random(-170, -60),
                             opacity: 0,
                             duration: () => gsap.utils.random(1.6, 3.2),
                             ease: "power1.out",
@@ -152,10 +143,12 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                         <stop offset="0.5" stopColor="#fff4d6" />
                         <stop offset="1" stopColor="#ff8a1f" />
                     </linearGradient>
-                    <linearGradient id={`${id}-flame`} x1="0" y1="1" x2="0" y2="0">
-                        <stop offset="0" stopColor="#fff1c1" />
-                        <stop offset="0.35" stopColor="#ffb02e" />
-                        <stop offset="1" stopColor="#ff4d12" stopOpacity="0.2" />
+                    {/* Polished steel for the planted katana: dark spine, bright bevel, grey edge */}
+                    <linearGradient id={`${id}-steel`} x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stopColor="#4b525c" />
+                        <stop offset="0.45" stopColor="#c9ced6" />
+                        <stop offset="0.6" stopColor="#f4f6f8" />
+                        <stop offset="1" stopColor="#7d858f" />
                     </linearGradient>
                     <linearGradient id={`${id}-smear`} x1="1" y1="0" x2="0" y2="1">
                         <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
@@ -169,8 +162,8 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                 </defs>
 
                 <g className="cam">
-                {/* Warm backlight from the burning blade (hero only) */}
-                {isHero && <ellipse cx="170" cy="380" rx="230" ry="190" fill={`url(#${id}-backlight)`} />}
+                {/* Warm backlight from the glowing cracks (hero only) */}
+                {isHero && <ellipse cx="170" cy="430" rx="260" ry="150" fill={`url(#${id}-backlight)`} />}
 
                 {/* Manga speed lines */}
                 <g className="speed" opacity={0} fill={ink}>
@@ -288,26 +281,28 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                         <path d="M218 244 L186 280 L157 296" {...limb} strokeWidth={18} />
                         <path d="M244 246 L198 288 L161 304" {...limb} strokeWidth={16} />
                         <circle cx="158" cy="300" r="10" fill={ink} />
-                        {/* hilt + guard */}
+                        {/* wrapped hilt with a pommel cap */}
                         <path d="M157 266 L157 312" {...limb} strokeWidth={8} />
-                        <path d="M143 315 L171 315" {...limb} strokeWidth={6} />
+                        <path d="M154 272 L160 278 M154 282 L160 288 M154 292 L160 298 M154 302 L160 308" stroke={isHero ? "#050505" : "#ebe3d3"} strokeWidth={1.2} opacity={0.5} />
+                        <rect x="153" y="262" width="8" height="5" rx="1.5" fill={ink} />
                     </g>
-                    {/* blazing blade */}
-                    <g filter={`url(#${id}-glow)`}>
-                        <path d="M151 318 L163 318 L160 443 L154 443 Z" fill={`url(#${id}-blade)`} />
-                    </g>
-                    <g className="flames" filter={`url(#${id}-glow)`}>
-                        {FLAMES.map((f, i) => (
-                            <g key={i} transform={`translate(${f.x} ${f.y}) scale(${f.s})`}>
-                                <path
-                                    className="flame"
-                                    d={FLAME_PATH}
-                                    fill={`url(#${id}-flame)`}
-                                    style={{ animationDelay: `${(i * 0.13) % 0.5}s` }}
-                                />
-                            </g>
-                        ))}
-                    </g>
+                    {/* katana, driven into the ground: guard, collar, then a slightly curved steel blade */}
+                    <ellipse cx="157.5" cy="316" rx="15" ry="4.5" fill={isHero ? "#2a2622" : "#14110f"} stroke={ink} strokeWidth={1.5} />
+                    <rect x="152" y="319" width="11" height="6" rx="1" fill="#c9a24a" />
+                    <path className="blade" d="M152.5 325 C151.5 362 152.5 402 155 443 L159.5 443 C161.5 402 163 362 163.5 325 Z" fill={`url(#${id}-steel)`} />
+                    {/* temper line (hamon) and a bright edge */}
+                    <path d="M160.5 328 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.2 5 -0.4 10" fill="none" stroke="#ffffff" strokeWidth={0.9} opacity={0.4} />
+                    <path d="M163.2 327 C162.6 364 161.2 402 159.2 441" fill="none" stroke="#ffffff" strokeWidth={1.1} opacity={0.75} />
+                    {/* still white-hot from the strike: glows, then cools to bare steel (intro) */}
+                    <path
+                        className="blade-heat"
+                        d="M152.5 325 C151.5 362 152.5 402 155 443 L159.5 443 C161.5 402 163 362 163.5 325 Z"
+                        fill={`url(#${id}-blade)`}
+                        opacity={0}
+                        filter={`url(#${id}-glow)`}
+                    />
+                    {/* a faint glow where the blade bites into the ground */}
+                    <ellipse cx="157" cy="443" rx="16" ry="3.5" fill="#ff7a1a" opacity={0.55} filter={`url(#${id}-glow)`} />
                 </g>
 
                 {/* Ink splatter from the impact */}
