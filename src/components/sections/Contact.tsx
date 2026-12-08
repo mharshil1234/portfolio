@@ -10,7 +10,7 @@ import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
 import { Narration } from "@/components/story/Narration";
-import { EpilogueScene, PaperCrane } from "@/components/story/scenes";
+import { EpilogueScene, KunaiShape } from "@/components/story/scenes";
 
 const EMPTY = { name: "", email: "", message: "" };
 
@@ -57,15 +57,119 @@ export function Contact() {
     const paper = useRef<HTMLDivElement>(null);
     const bottomRod = useRef<HTMLDivElement>(null);
     const sent = useRef<HTMLDivElement>(null);
-    const crane = useRef<HTMLDivElement>(null);
+    const section = useRef<HTMLElement>(null);
+    const topRod = useRef<HTMLDivElement>(null);
+    const blade = useRef<HTMLDivElement>(null);
 
     const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
     /**
+     * Story mode: the rolled-up letter is packed onto a kunai (a little scroll tied round the handle), which
+     * arcs across to the ninja on the tower; it catches it, winds up and throws it off the screen toward the
+     * moon. If the ninja is not on screen, the kunai is thrown straight off instead.
+     */
+    const deliverByBlade = (tl: gsap.core.Timeline) => {
+        const k = blade.current!;
+        const q = <T extends Element>(sel: string, root: ParentNode = k) => root.querySelector<T>(sel)!;
+        const streak = q<HTMLElement>(".k-streak");
+        const arm = section.current!.querySelector<SVGGElement>(".epi-arm");
+        const held = section.current!.querySelector<SVGGElement>(".epi-held");
+        const hand = section.current!.querySelector<SVGCircleElement>(".epi-hand");
+        const centre = (el: Element) => {
+            const r = el.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+        };
+        const handNow = hand && centre(hand);
+        const ninjaInView = !!handNow && handNow.w > 0 && handNow.y > 40 && handNow.y < window.innerHeight - 20 && handNow.x < window.innerWidth;
+        const rod = topRod.current!.getBoundingClientRect();
+        const start = { x: rod.left + rod.width / 2, y: rod.top + 6 };
+        const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
+        /** Fly off the screen from wherever the kunai is, along `angle`, leaving a streak. */
+        const throwOff = (angle: number, duration: number) => {
+            const far = Math.hypot(window.innerWidth, window.innerHeight) + 300;
+            tl.set(streak, { scaleX: 0 })
+                .to(k, {
+                    x: () => (gsap.getProperty(k, "x") as number) + Math.cos((angle * Math.PI) / 180) * far,
+                    y: () => (gsap.getProperty(k, "y") as number) + Math.sin((angle * Math.PI) / 180) * far,
+                    duration,
+                    ease: "power2.in",
+                })
+                .to(streak, { scaleX: 1, duration: duration * 0.4, ease: "power1.out" }, "<")
+                .set(k, { autoAlpha: 0 });
+        };
+
+        // 1. Pack: a little scroll pops out of the rod, the kunai slides through it, the cord ties it on, a glint
+        tl.set(k, { autoAlpha: 1, x: start.x, y: start.y, rotate: 0, scale: 1 })
+            .set(streak, { scaleX: 0 })
+            .fromTo(q(".k-scroll"), { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.3, ease: "back.out(2.5)" })
+            .fromTo(q(".k-steel"), { x: -60, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, ease: "power3.out" })
+            .fromTo(q(".k-tie"), { scaleY: 0, transformOrigin: "50% 50%" }, { scaleY: 1, duration: 0.15, ease: "back.out(3)" })
+            .fromTo(
+                q(".k-glint"),
+                { scale: 0, rotate: 0, transformOrigin: "50% 50%" },
+                { scale: 1, rotate: 90, duration: 0.16, ease: "power2.out", yoyo: true, repeat: 1 },
+            );
+
+        if (!ninjaInView || !arm || !held || !hand) {
+            tl.to(k, { y: start.y - 30, rotate: -25, duration: 0.3, ease: "power2.out" });
+            throwOff(-25, 0.6);
+            return;
+        }
+
+        // 2. Pass: rise, aim, then a point-first lob into the ninja's hand, shrinking to the size it is held at
+        // (the held kunai is drawn at half scale in the tower's 640-unit-tall drawing)
+        const tower = arm.ownerSVGElement!.getBoundingClientRect();
+        const heldScale = (tower.height / 640) * 0.5;
+        const lift = { x: start.x, y: start.y - 36 };
+        // a high lob, but never over the top of the screen
+        const LOB = gsap.utils.clamp(30, 160, Math.min(lift.y, handNow.y) - 50);
+        tl.to(k, { y: lift.y, rotate: deg(handNow.y - lift.y - 4 * LOB, handNow.x - lift.x), duration: 0.35, ease: "power2.out" });
+        const fly = { p: 0 };
+        let to = { x: 0, y: 0 };
+        tl.to(fly, {
+            p: 1,
+            duration: 0.8,
+            ease: "power1.in",
+            onStart: () => {
+                to = centre(hand); // the tower drifts with the scroll: aim at where the hand is now
+            },
+            onUpdate: () => {
+                const p = fly.p;
+                const dx = to.x - lift.x;
+                const dy = to.y - lift.y;
+                gsap.set(k, {
+                    x: lift.x + dx * p,
+                    y: lift.y + dy * p - LOB * 4 * p * (1 - p),
+                    rotate: deg(dy - LOB * 4 * (1 - 2 * p), dx),
+                    scale: 1 + (heldScale - 1) * p,
+                });
+            },
+        });
+
+        // 3. Catch (with a little recoil), wind the arm back, whip it forward and let go toward the moon
+        tl.set(k, { autoAlpha: 0 })
+            .set(held, { autoAlpha: 1 })
+            .to(arm, { rotate: 22, transformOrigin: "50% 50%", duration: 0.08, ease: "power2.out" })
+            .to(arm, { rotate: 0, duration: 0.25, ease: "power2.inOut" })
+            .to(arm, { rotate: -115, duration: 0.45, ease: "power2.inOut" }, "+=0.1")
+            .to(arm, { rotate: 35, duration: 0.13, ease: "power4.in" })
+            .set(held, { autoAlpha: 0 }, "-=0.03")
+            .set(k, {
+                autoAlpha: 1,
+                x: () => centre(held).x,
+                y: () => centre(held).y,
+                rotate: -32,
+                scale: heldScale,
+            }, "<");
+        throwOff(-32, 0.5);
+        tl.to(arm, { rotate: 0, duration: 0.6, ease: "power2.out" }, "<");
+    };
+
+    /**
      * Roll the letter up into its top rod (message still written on it), stamp a SENT seal
      * with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished.
-     * In story mode the rolled letter first takes off as a paper crane and flies toward the moon.
+     * In story mode the rolled letter is first sent off on a kunai (see `deliverByBlade`).
      */
     const playDelivered = () =>
         new Promise<void>((resolve) => {
@@ -76,26 +180,7 @@ export function Contact() {
                 .fromTo(paper.current, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", ...roll })
                 .to(bottomRod.current, { y: -h, ...roll }, 0)
                 .add(() => setForm(EMPTY));
-            if (isStoryOn() && crane.current) {
-                const box = crane.current.getBoundingClientRect();
-                const wings = crane.current.querySelectorAll(".crane-wing");
-                tl.set(crane.current, { autoAlpha: 1, x: 0, y: 0, scale: 0.2, rotate: 0 })
-                    .to(crane.current, { scale: 1, duration: 0.3, ease: "back.out(2)" })
-                    .fromTo(wings, { scaleY: 1 }, { scaleY: -0.6, transformOrigin: "50% 100%", duration: 0.18, ease: "sine.inOut", yoyo: true, repeat: 7 }, "<")
-                    .to(
-                        crane.current,
-                        {
-                            x: () => window.innerWidth - box.left,
-                            y: () => -box.bottom - 40,
-                            scale: 0.35,
-                            rotate: -18,
-                            duration: 1.4,
-                            ease: "power2.in",
-                        },
-                        "<0.15",
-                    )
-                    .set(crane.current, { autoAlpha: 0 });
-            }
+            if (isStoryOn() && blade.current) deliverByBlade(tl);
             tl.fromTo(sent.current, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" })
                 .fromTo(
                     sent.current!.querySelector(".hanko"),
@@ -128,7 +213,7 @@ export function Contact() {
     };
 
     return (
-        <section id="contact" className="relative z-10 px-6 py-32 sm:py-40">
+        <section id="contact" ref={section} className="relative z-10 px-6 py-32 sm:py-40">
             <EpilogueScene />
             <Toast toast={toast} onClose={closeToast} />
 
@@ -144,11 +229,15 @@ export function Contact() {
                 <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
                     {/* The letter */}
                     <div className="relative">
-                        <div className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
+                        <div ref={topRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
 
-                        {/* Story mode: the rolled-up letter takes off from the rod as a paper crane */}
-                        <div ref={crane} className="story-only invisible absolute left-1/2 top-0 z-20 -ml-10 -mt-8 w-20 opacity-0">
-                            <PaperCrane className="w-full drop-shadow-[0_6px_10px_rgba(0,0,0,0.5)]" />
+                        {/* Story mode: the kunai that carries the rolled-up letter (a point on screen: its handle) */}
+                        <div ref={blade} className="story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
+                            <div className="k-streak absolute right-[21px] top-[-1px] h-[2px] w-[280px] origin-right bg-gradient-to-l from-white/70 to-transparent" />
+                            <svg viewBox="0 0 100 30" className="absolute -left-[31px] -top-[15px] h-[30px] w-[100px] overflow-visible drop-shadow-[0_4px_8px_rgba(0,0,0,0.5)]">
+                                <KunaiShape />
+                                <path className="k-glint" d="M99 3 L101 13 L111 15 L101 17 L99 27 L97 17 L87 15 L97 13 Z" fill="#fff" />
+                            </svg>
                         </div>
 
                         {/* Confirmation shown under the rolled-up letter */}

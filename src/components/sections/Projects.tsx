@@ -135,13 +135,16 @@ export function Projects() {
                 };
                 const WALK = () => (story() ? Math.max(0, walkEndX() - rideX()) : 0);
 
+                // The pin can update while it is still being created (the page loaded scrolled past it), before
+                // `pin` and `placeJumper` exist: only place the ninja once everything is set up.
+                let ready = false;
                 const pin = ScrollTrigger.create({
                     trigger: root.current,
                     start: "top top",
                     end: () => `+=${AIR() + distance() + WALK() + AIR()}`,
                     pin: true,
                     invalidateOnRefresh: true,
-                    onUpdate: () => placeJumper(),
+                    onUpdate: () => ready && placeJumper(),
                 });
                 // SLIDE, as absolute scroll positions measured from the pin (it is refreshed first)
                 const slideStart = () => pin.start + AIR();
@@ -257,6 +260,7 @@ export function Projects() {
                 // onUpdate: it is the cards' containerAnimation and ScrollTrigger needs that slot.)
                 skyline.eventCallback("onUpdate", placeJumper);
                 ScrollTrigger.addEventListener("refresh", placeJumper);
+                ready = true;
                 placeJumper();
 
                 gsap.to(".projects-bar", {

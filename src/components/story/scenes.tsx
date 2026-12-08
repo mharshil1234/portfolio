@@ -374,7 +374,16 @@ export function EpilogueScene() {
                     <path d="M120 136 L112 98" fill="none" strokeWidth="2.5" />
                     <circle cx="133" cy="84" r="9" />
                     <path d="M128 102 L118 120" fill="none" strokeWidth="5" strokeLinecap="round" />
-                    <path d="M138 102 L150 92" fill="none" strokeWidth="5" strokeLinecap="round" />
+                    {/* throwing arm: rotates about the shoulder (138,102), the centre of its invisible pivot box */}
+                    <g className="epi-arm">
+                        <rect x="93" y="57" width="90" height="90" fill="none" stroke="none" />
+                        <path d="M138 102 L150 92" fill="none" strokeWidth="5" strokeLinecap="round" />
+                        <circle className="epi-hand" cx="150" cy="92" r="2" fill="transparent" stroke="none" />
+                        {/* the kunai it catches, held by the handle, point outward along the arm */}
+                        <g className="epi-held" opacity="0" stroke="none" transform="translate(150 92) rotate(-40) scale(0.5) translate(-31 -15)">
+                            <KunaiShape />
+                        </g>
+                    </g>
                 </g>
                 <path className="epi-tail" d="M126 82 C114 80 102 86 88 82" stroke="#c4161c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
                 <path className="epi-tail" d="M126 85 C116 88 106 94 92 94" stroke="#c4161c" strokeWidth="2" fill="none" strokeLinecap="round" />
@@ -383,15 +392,29 @@ export function EpilogueScene() {
     );
 }
 
-/** Origami paper crane: the Epilogue's messenger. Wings (`.crane-wing`) flap from the body's centre. */
-export function PaperCrane({ className = "" }: { className?: string }) {
+/**
+ * A kunai with the sent letter rolled up and tied around its handle, pointing right in a 100x30 box
+ * (handle centre at x=31). Parts for the packing animation: `.k-steel`, `.k-scroll`, `.k-tie`.
+ */
+export function KunaiShape() {
     return (
-        <svg viewBox="0 0 100 60" className={className} aria-hidden>
-            <polygon className="crane-wing" points="50,34 22,2 58,30" fill="#cbbfa8" />
-            <polygon points="30,38 4,20 24,40" fill="#d9cfbd" />
-            <polygon points="68,38 96,12 78,40" fill="#d9cfbd" />
-            <polygon points="12,40 50,33 88,40 50,48" fill="#ece6da" />
-            <polygon className="crane-wing" points="50,34 74,0 46,42" fill="#f3ebdd" />
-        </svg>
+        <>
+            <g className="k-steel">
+                <circle cx="10" cy="15" r="6" fill="none" stroke="#9aa3ad" strokeWidth="3" />
+                <rect x="16" y="12" width="30" height="6" rx="1" fill="#2a1d14" />
+                {[19, 25, 31, 37].map((x) => (
+                    <path key={x} d={`M${x} 12 L${x + 4} 18`} stroke="#7a1015" strokeWidth="1.5" />
+                ))}
+                <polygon points="46,15 60,5 99,15 60,25" fill="#aeb7c0" />
+                <polygon points="46,15 60,5 99,15" fill="#e8edf2" />
+                <path d="M49 15 L96 15" stroke="#7d8790" strokeWidth="1" />
+            </g>
+            <g className="k-scroll">
+                <rect x="21" y="6" width="20" height="18" rx="3" fill="#ece6da" />
+                <rect x="21" y="7" width="20" height="4" rx="2" fill="#fffaf0" opacity="0.8" />
+                <ellipse cx="21.5" cy="15" rx="2.5" ry="9" fill="#cbbfa8" />
+            </g>
+            <rect className="k-tie" x="29" y="5" width="4" height="20" rx="1" fill="#c4161c" />
+        </>
     );
 }
