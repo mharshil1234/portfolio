@@ -24,7 +24,7 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({
 /**
  * The story's sky, fixed behind the whole page. Scroll position is time of night:
  * dusk with a setting sun at the top of the page, full night with stars by the end, and the moon rising from
- * behind the hills in Chapter II.
+ * behind the hills over Chapters II and III.
  */
 export function Sky() {
     const root = useRef<HTMLDivElement>(null);
@@ -44,16 +44,24 @@ export function Sky() {
                     .fromTo(".sky-stars", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.25)
                     .fromTo(".sky-far", { yPercent: 0 }, { yPercent: 18, duration: 1 }, 0)
                     .fromTo(".sky-near", { yPercent: 0 }, { yPercent: 30, duration: 1 }, 0);
-                // The moon rises over the dojo (Chapter II, once Chapter I's sun has set): it starts below the
-                // skyline, hidden behind the hills, and comes up from behind them as the chapter scrolls by.
-                // Refreshed last, after the pinned section above it has added its length to the page.
+                // The moon rises from Chapter II (once Chapter I's sun has set) through Chapter III: it starts below
+                // the skyline, hidden behind the hills, comes up from behind them at a steady pace, and is in place
+                // by the end of the Clans, before the Missions. Refreshed last, after the pinned section above it
+                // has added its length to the page.
                 // (The hills are solid, so nothing of it shows through; its glow, which spreads well past the disc,
                 // comes up with it rather than lighting the sky above the hills before it has risen.)
                 gsap.set(".sky-moon", { opacity: 1 });
                 gsap.timeline({
-                    scrollTrigger: { trigger: document.getElementById("skills"), start: "top 75%", end: "bottom 30%", scrub: 0.6, refreshPriority: -1 },
+                    scrollTrigger: {
+                        trigger: document.getElementById("skills"),
+                        start: "top 75%",
+                        endTrigger: document.getElementById("clubs"),
+                        end: "bottom bottom",
+                        scrub: 0.6,
+                        refreshPriority: -1,
+                    },
                 })
-                    .fromTo(".sky-moon", { y: "85vh", scale: 0.9 }, { y: 0, scale: 1, ease: "power1.out", duration: 1 }, 0)
+                    .fromTo(".sky-moon", { y: "85vh", scale: 0.9 }, { y: 0, scale: 1, ease: "none", duration: 1 }, 0)
                     .fromTo(".sky-moon-glow", { opacity: 0 }, { opacity: 1, ease: "power1.in", duration: 0.5 }, 0.15);
             });
             // Reduced motion: a still, moonlit night
