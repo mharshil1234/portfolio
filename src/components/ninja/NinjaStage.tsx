@@ -293,12 +293,12 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                     {/* temper line (hamon) and a bright edge */}
                     <path d="M160.5 328 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.6 6 0 12 q-1.6 6 0 12 q1.2 5 -0.4 10" fill="none" stroke="#ffffff" strokeWidth={0.9} opacity={0.4} />
                     <path d="M163.2 327 C162.6 364 161.2 402 159.2 441" fill="none" stroke="#ffffff" strokeWidth={1.1} opacity={0.75} />
-                    {/* still white-hot from the strike: glows, then cools to bare steel (intro) */}
+                    {/* still white-hot from the strike: ignites on impact (intro) and keeps blazing (hero) */}
                     <path
                         className="blade-heat"
                         d="M152.5 325 C151.5 362 152.5 402 155 443 L159.5 443 C161.5 402 163 362 163.5 325 Z"
                         fill={`url(#${id}-blade)`}
-                        opacity={0}
+                        opacity={isHero ? 1 : 0}
                         filter={`url(#${id}-glow)`}
                     />
                     {/* a faint glow where the blade bites into the ground */}
