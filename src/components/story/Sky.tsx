@@ -24,7 +24,7 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({
 /**
  * The story's sky, fixed behind the whole page. Scroll position is time of night:
  * dusk with a setting sun at the top of the page, full night with stars by the end, and the moon rising from
- * behind the hills over Chapters II and III.
+ * behind the hills from Chapter II to the epilogue.
  */
 export function Sky() {
     const root = useRef<HTMLDivElement>(null);
@@ -44,10 +44,10 @@ export function Sky() {
                     .fromTo(".sky-stars", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.25)
                     .fromTo(".sky-far", { yPercent: 0 }, { yPercent: 18, duration: 1 }, 0)
                     .fromTo(".sky-near", { yPercent: 0 }, { yPercent: 30, duration: 1 }, 0);
-                // The moon rises from Chapter II (once Chapter I's sun has set) through Chapter III: it starts below
-                // the skyline, hidden behind the hills, comes up from behind them at a steady pace, and is in place
-                // by the end of the Clans, before the Missions. Refreshed last, after the pinned section above it
-                // has added its length to the page.
+                // The moon rises from Chapter II (once Chapter I's sun has set) to the epilogue: it starts below
+                // the skyline, hidden behind the hills, comes up from behind them at a steady pace, and is fully up
+                // as the Contact section arrives. Refreshed last, after the pinned sections on the way have added
+                // their length to the page.
                 // (The hills are solid, so nothing of it shows through; its glow, which spreads well past the disc,
                 // comes up with it rather than lighting the sky above the hills before it has risen.)
                 gsap.set(".sky-moon", { opacity: 1 });
@@ -55,8 +55,8 @@ export function Sky() {
                     scrollTrigger: {
                         trigger: document.getElementById("skills"),
                         start: "top 75%",
-                        endTrigger: document.getElementById("clubs"),
-                        end: "bottom bottom",
+                        endTrigger: document.getElementById("contact"),
+                        end: "top 20%",
                         scrub: 0.6,
                         refreshPriority: -1,
                     },
