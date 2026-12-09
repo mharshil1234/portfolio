@@ -155,7 +155,7 @@ export const chapters: Chapter[] = [
         id: "projects",
         kanji: "第四章",
         numeral: "Chapter IV",
-        title: "Trials",
+        title: "Battles",
         lines: ["Training means nothing until it is tested."],
     },
     {
