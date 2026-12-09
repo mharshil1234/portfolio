@@ -2,7 +2,6 @@
 
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { CAMERA_EASE } from "@/lib/camera";
 import { chapterFor, skills } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
@@ -39,7 +38,7 @@ function TargetBoard() {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
                 const tl = gsap.timeline({
-                    scrollTrigger: { trigger: ref.current, start: "top 85%", end: "bottom 35%", scrub: 0.6, invalidateOnRefresh: true },
+                    scrollTrigger: { trigger: ref.current, start: "top 85%", end: "bottom 60%", scrub: 0.6, invalidateOnRefresh: true },
                 });
                 // Story mode on wide screens: a sparring ninja stands on each side and throws that side's shurikens
                 const ninjas = [".ninja-left", ".ninja-right"].map((sel) => ref.current!.querySelector<HTMLElement>(sel));
@@ -101,43 +100,6 @@ function TargetBoard() {
                             t + 0.5,
                         );
                 });
-
-                // Story mode, the closing shot: one last, bigger shuriken from the right-hand ninja (or from off
-                // screen), and the camera follows it in, pushing onto the centre target as it strikes the red,
-                // then settles back to the whole board.
-                if (story && window.matchMedia("(min-width: 768px)").matches) {
-                    const board = ref.current!.querySelector<HTMLElement>(".board")!;
-                    const bull = ref.current!.querySelector<HTMLElement>(".bullseye")!;
-                    const star = ref.current!.querySelector<HTMLElement>(".bull-star")!;
-                    const flash = ref.current!.querySelector<HTMLElement>(".bull-flash")!;
-                    /** The bullseye's centre, in the board's own box (the zoom's origin, so the target holds still). */
-                    const at = () => {
-                        const b = board.getBoundingClientRect();
-                        const r = bull.getBoundingClientRect();
-                        const s = (gsap.getProperty(board, "scale") as number) || 1;
-                        return { x: (r.left + r.width / 2 - b.left) / s, y: (r.top + r.height / 2 - b.top) / s };
-                    };
-                    const from = () => {
-                        const n = throwerFor(1);
-                        const r = bull.getBoundingClientRect();
-                        if (!n) return { x: window.innerWidth * 0.7, y: -window.innerHeight * 0.4 };
-                        const h = n.getBoundingClientRect();
-                        return { x: h.left + h.width * 0.3 - (r.left + r.width / 2), y: h.top + h.height * 0.22 - (r.top + r.height / 2) };
-                    };
-                    const T = TAGS.length * 0.12 + 0.6;
-                    const right = throwerFor(1);
-                    if (right) {
-                        const arm = right.querySelector(".throw-arm");
-                        tl.fromTo(arm, { rotate: -50 }, { rotate: 125, duration: 0.14, ease: "power2.in" }, T - 0.08).to(arm, { rotate: 0, duration: 0.15 }, T + 0.08);
-                    }
-                    tl.set(board, { transformOrigin: () => `${at().x}px ${at().y}px` }, T - 0.1)
-                        .fromTo(star, { x: () => from().x, y: () => from().y, rotate: 0, opacity: 1, scale: 1.6 }, { x: 0, y: 0, rotate: -1440, scale: 1, duration: 0.6, ease: "power1.in" }, T)
-                        .to(board, { scale: 1.7, duration: 0.6, ease: CAMERA_EASE }, T)
-                        .fromTo(flash, { opacity: 0.9, scale: 0.2 }, { opacity: 0, scale: 2.4, duration: 0.3, ease: "power2.out" }, T + 0.6)
-                        .fromTo(board, { x: 0 }, { keyframes: [{ x: 6 }, { x: -4 }, { x: 2 }, { x: 0 }], duration: 0.18 }, T + 0.6)
-                        // hold on the hit, then pull back out
-                        .to(board, { scale: 1, duration: 0.6, ease: CAMERA_EASE }, T + 1.1);
-                }
             });
             return () => mm.revert();
         },
@@ -145,7 +107,7 @@ function TargetBoard() {
     );
 
     return (
-        <div ref={ref} className="relative z-20 mx-auto max-w-6xl px-6">
+        <div ref={ref} className="relative mx-auto max-w-6xl px-6">
             {/* Sparring ninjas (story mode, wide screens): the left one faces right, the right one is mirrored */}
             <div className="ninja-left story-only pointer-events-none absolute -left-24 bottom-8 hidden w-24 min-[1380px]:block">
                 <ThrowingNinja />
@@ -158,7 +120,7 @@ function TargetBoard() {
                 {[
                     "left-[6%] top-[10%] h-40 w-40 sm:h-56 sm:w-56",
                     "right-[4%] bottom-[6%] h-48 w-48 sm:h-72 sm:w-72",
-                    "bullseye left-[44%] top-[38%] hidden h-32 w-32 md:block",
+                    "left-[44%] top-[38%] hidden h-32 w-32 md:block",
                 ].map((pos) => (
                     <svg key={pos} viewBox="0 0 100 100" className={`pointer-events-none absolute opacity-40 ${pos}`} aria-hidden>
                         {[48, 36, 24].map((r) => (
@@ -167,14 +129,6 @@ function TargetBoard() {
                         <circle cx="50" cy="50" r="10" fill="#c4161c" style={{ filter: "url(#ink-rough)" }} />
                     </svg>
                 ))}
-
-                {/* The closing shot's shuriken, struck dead centre in the bullseye (story mode) */}
-                <div className="story-only pointer-events-none absolute left-[44%] top-[38%] z-20 hidden h-32 w-32 items-center justify-center md:flex" aria-hidden>
-                    <span className="bull-flash absolute h-16 w-16 rounded-full bg-[radial-gradient(circle,#fff6dc,rgba(255,138,61,0.6)_40%,transparent_70%)] opacity-0" />
-                    <span className="bull-star relative text-[#e4ded2] opacity-0 drop-shadow-[0_4px_4px_rgba(0,0,0,0.7)]">
-                        <Shuriken size={40} />
-                    </span>
-                </div>
 
                 <ul className="relative flex flex-wrap justify-center gap-x-5 gap-y-9 sm:gap-x-7 sm:gap-y-11">
                     {TAGS.map((t, i) => (

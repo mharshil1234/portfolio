@@ -139,8 +139,7 @@ export function OriginScene() {
 }
 
 /**
- * Chapter II: the dojo. Paper lanterns hang from a beam and sway, lighting one by one as the chapter goes by;
- * the board below is where the training happens.
+ * Chapter II: the dojo. Paper lanterns hang from a beam and sway; the board below is where the training happens.
  */
 export function DojoScene() {
     const ref = useRef<HTMLDivElement>(null);
@@ -161,18 +160,6 @@ export function DojoScene() {
                     { yPercent: -60 },
                     { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "top 30%", scrub: true } },
                 );
-                // The lanterns light one by one as the chapter is read, the last as it ends
-                gsap.fromTo(
-                    ".dojo-light",
-                    { filter: "brightness(0.3) saturate(0.5)", boxShadow: "0 0 0px rgba(255,106,43,0)" },
-                    {
-                        filter: "brightness(1) saturate(1)",
-                        boxShadow: "0 0 50px rgba(255,106,43,0.55)",
-                        stagger: 1,
-                        ease: "power2.out",
-                        scrollTrigger: { trigger: ref.current!.parentElement, start: "top 40%", end: "bottom 80%", scrub: 0.5 },
-                    },
-                );
             });
             return () => mm.revert();
         },
@@ -191,7 +178,7 @@ export function DojoScene() {
             {lanterns.map((l, i) => (
                 <div key={i} className="dojo-lantern absolute top-5 flex flex-col items-center" style={{ left: l.left, transform: `scale(${l.size})`, transformOrigin: "50% 0%" }}>
                     <span className="w-px bg-white/30" style={{ height: l.rope }} />
-                    <span className="dojo-light relative flex h-16 w-11 items-center justify-center rounded-[45%] bg-gradient-to-b from-[#d8371f] via-[#ff6a2b] to-[#c4161c] shadow-[0_0_50px_rgba(255,106,43,0.55)]">
+                    <span className="relative flex h-16 w-11 items-center justify-center rounded-[45%] bg-gradient-to-b from-[#d8371f] via-[#ff6a2b] to-[#c4161c] shadow-[0_0_50px_rgba(255,106,43,0.55)]">
                         <span className="absolute inset-x-0 top-0 h-2 rounded-t-sm bg-[#2a170a]" />
                         <span className="absolute inset-x-0 bottom-0 h-2 rounded-b-sm bg-[#2a170a]" />
                         <span className="font-jp text-sm font-black text-[#2a0a06]/70">{["道", "場", "忍"][i]}</span>

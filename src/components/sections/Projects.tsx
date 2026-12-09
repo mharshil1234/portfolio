@@ -107,11 +107,9 @@ export function Projects() {
             // Desktop: pin the section and scroll the scrolls horizontally. In story mode the pin has four stages
             // (lengths in px of scroll), with a ninja riding the missions:
             //   1. LEAP   the missions wait while the ninja leaps from the ground up onto the first one
-            //   2. SLIDE  the missions slide sideways under it (it stays put on screen, flipping across each gap;
-            //             each flip is a manga freeze-frame: the camera punches in, speed lines and panel gutters)
+            //   2. SLIDE  the missions slide sideways under it (it stays put on screen, flipping across each gap)
             //   3. WALK   the missions have stopped; it walks on to the end of the last one
-            //   4. DIVE   it leaps off the end straight at the camera, growing into a silhouette that blacks out
-            //             the screen: the night the epilogue opens on
+            //   4. DROP   it jumps back down to the ground, then the section moves on
             // Outside story mode only SLIDE remains.
             mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
                 const el = track.current!;
@@ -119,10 +117,6 @@ export function Projects() {
 
                 const jumper = root.current!.querySelector<HTMLElement>(".mission-jumper");
                 const body = jumper?.querySelector<HTMLElement>(".jumper-body");
-                const panel = root.current!.querySelector<HTMLElement>(".manga-panel");
-                const lines = root.current!.querySelector<HTMLElement>(".manga-lines");
-                const blackout = root.current!.querySelector<HTMLElement>(".dive-black");
-                const diveEase = gsap.parseEase("power2.in");
                 const cards = gsap.utils.toArray<HTMLElement>(".project-card");
                 const story = () => !!jumper && !!jumper.offsetParent && cards.length > 0;
 
@@ -208,12 +202,6 @@ export function Projects() {
                     let y = surfaces[0].y;
                     let spin = 0;
                     let airborne = false;
-                    /** Freeze-frame strength (0..1), the dive's zoom, how far it has gone to silhouette, its opacity. */
-                    let freeze = 0;
-                    let zoom = 1;
-                    let dark = 0;
-                    let fade = 1;
-                    let black = 0;
                     if (p < air) {
                         // 1. LEAP: a long run-up-free spring from the ground onto the first mission (which waits)
                         const t = gsap.utils.clamp(0, 1, p / air);
@@ -238,9 +226,6 @@ export function Projects() {
                                 y = arc(t, a, surfaces[k].y, b, to.y, 120).y;
                                 spin = t * 360;
                                 airborne = true;
-                                // the freeze-frame peaks at the top of the flip
-                                freeze = Math.pow(Math.sin(Math.PI * t), 2);
-                                zoom = 1 + 0.9 * freeze;
                                 break;
                             }
                         }
@@ -249,32 +234,16 @@ export function Projects() {
                         x = ride + (p - air - distance());
                         y = surfaces[surfaces.length - 1].y;
                     } else {
-                        // 4. DIVE: a hop off the end, then straight at the camera to the middle of the screen,
-                        // growing (slowly, then all at once) into a black silhouette that fills it (the missions wait)
+                        // 4. DROP: off the end and down to the ground (the missions wait)
                         const t = gsap.utils.clamp(0, 1, (p - air - distance() - walk) / (air || 1));
                         const from = ride + walk;
-                        const y0 = surfaces[surfaces.length - 1].y;
-                        const e = diveEase(t);
-                        x = from + (sec.width / 2 - from) * e;
-                        y = y0 + (window.innerHeight * 0.62 - y0) * e - 90 * Math.sin(Math.PI * Math.min(1, t * 1.6));
-                        zoom = 1 + 150 * Math.pow(t, 4);
-                        dark = gsap.utils.clamp(0, 1, (t - 0.2) / 0.35);
-                        fade = t > 0.96 ? (1 - t) / 0.04 : 1;
-                        // the silhouette is too narrow to cover a wide screen alone: the night closes in round it
-                        black = gsap.utils.clamp(0, 1, (t - 0.7) / 0.25);
-                        freeze = 0.7 * Math.sin(Math.PI * gsap.utils.clamp(0, 1, t * 1.3));
+                        ({ x, y } = arc(t, from, surfaces[surfaces.length - 1].y, from + JUMP, ground, 70));
+                        spin = t * 360;
                         airborne = t > 0 && t < 1;
                     }
 
                     jumper.style.transform = `translate(calc(${x}px - 50%), ${y}px)`;
-                    jumper.style.opacity = String(fade);
-                    body.style.transform = `rotate(${spin}deg) scale(${zoom})`;
-                    body.style.filter = dark > 0 ? `brightness(${1 - dark})` : "";
-                    if (blackout) blackout.style.opacity = String(black);
-                    if (panel && lines) {
-                        panel.style.opacity = String(freeze);
-                        lines.style.transform = `translate(${x}px, ${y - 30}px) scale(${0.7 + 0.5 * freeze})`;
-                    }
+                    body.style.transform = `rotate(${spin}deg)`;
                     // run while the page is moving, facing the way it scrolls
                     const ninja = body.firstElementChild as HTMLElement | null;
                     if (ninja && Math.abs(pin.getVelocity()) > 30) {
@@ -319,32 +288,6 @@ export function Projects() {
     return (
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
             <RooftopScene />
-            {/* Story mode: the manga freeze-frame shown over each flip between missions: speed lines bursting
-                from the ninja and two slanted panel gutters cutting across the screen (driven with the ninja) */}
-            <div className="manga-panel story-only pointer-events-none absolute inset-0 z-30 hidden opacity-0 md:block" aria-hidden>
-                <div className="absolute inset-x-0 top-0 h-[22%] bg-[#050505] [clip-path:polygon(0_0,100%_0,100%_35%,0_100%)]" />
-                <div className="absolute inset-x-0 bottom-0 h-[26%] bg-[#050505] [clip-path:polygon(0_70%,100%_0,100%_100%,0_100%)]" />
-                <svg viewBox="-1000 -1000 2000 2000" className="manga-lines absolute left-0 top-0 -ml-[1000px] -mt-[1000px] h-[2000px] w-[2000px]">
-                    {Array.from({ length: 48 }, (_, i) => {
-                        const a = (i / 48) * Math.PI * 2 + ((i * 7) % 5) * 0.02;
-                        const r0 = 140 + ((i * 53) % 90);
-                        return (
-                            <line
-                                key={i}
-                                x1={Math.cos(a) * r0}
-                                y1={Math.sin(a) * r0}
-                                x2={Math.cos(a) * 1000}
-                                y2={Math.sin(a) * 1000}
-                                stroke="#fff"
-                                strokeOpacity={0.1 + ((i * 31) % 4) * 0.05}
-                                strokeWidth={1 + ((i * 13) % 3)}
-                            />
-                        );
-                    })}
-                </svg>
-            </div>
-            {/* Story mode: the black the dive ends on (the night the epilogue opens on) */}
-            <div className="dive-black story-only pointer-events-none absolute inset-0 z-30 hidden bg-[#050505] opacity-0 md:block" aria-hidden />
             {/* Story mode: the ninja that rides the missions (positioned by the scroll timeline above) */}
             <div className="mission-jumper story-only pointer-events-none absolute left-0 top-0 z-40 hidden md:block" aria-hidden>
                 <div className="-translate-y-full">
