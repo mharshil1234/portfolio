@@ -56,7 +56,6 @@ export function Intro() {
             gsap.set(q(".shock"), { scale: 0.2, opacity: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".stamp"), { scale: 3, opacity: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".glint"), { scale: 0, transformOrigin: "50% 50%" });
-            gsap.set(q(".sfx"), { scale: 2.6, rotate: -26, transformOrigin: "50% 50%" });
             root.current!.querySelectorAll<SVGPathElement>(".crack").forEach((el) => {
                 const len = el.getTotalLength();
                 gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
@@ -114,7 +113,7 @@ export function Intro() {
                 .set(overlay, { filter: "none" }, "impact+=0.09")
                 .addLabel("hit", "impact+=0.1");
 
-            // ---- 5. Release: shake, camera punch, cracks, sparks, dust, debris, a cooling blade, and the 斬 stamp
+            // ---- 5. Release: shake, camera punch, cracks, sparks, dust, debris, a blazing blade, and the seal stamp
             tl.fromTo(q(".flash"), { opacity: 0.85 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, "hit")
                 .to(q(".focus"), { opacity: 0, duration: 0.55, ease: "power2.out" }, "hit")
                 .to(q(".smear"), { opacity: 0, duration: 0.25 }, "hit")
@@ -140,14 +139,7 @@ export function Intro() {
                 .to(q(".splat"), { scale: 1, duration: 0.25, stagger: 0.015, ease: "back.out(3)" }, "hit")
                 // The planted blade ignites white-hot and stays blazing into the hero
                 .set(q(".blade-heat"), { opacity: 1 }, "hit")
-                .to(q(".embers"), { opacity: 1, duration: 0.3 }, "hit+=0.1")
-                .fromTo(
-                    q(".sfx"),
-                    { scale: 2.6, rotate: -26, opacity: 0 },
-                    { scale: 1, rotate: -10, opacity: 1, duration: 0.22, ease: "power4.in", immediateRender: false },
-                    "hit+=0.04",
-                )
-                .to(q(".sfx"), { keyframes: [{ x: -4 }, { x: 3 }, { x: 0 }], duration: 0.12 }, "hit+=0.26");
+                .to(q(".embers"), { opacity: 1, duration: 0.3 }, "hit+=0.1");
 
             q(".spark").forEach((el, i) => {
                 const d = Number(el.getAttribute("data-d"));

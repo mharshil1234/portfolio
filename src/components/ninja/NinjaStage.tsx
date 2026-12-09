@@ -351,21 +351,6 @@ export function NinjaStage({ variant, className = "" }: { variant: "intro" | "he
                                 </g>
                             ))}
                         </g>
-                        {/* Manga sound effect: 斬 ("slash"), brushed in on the hit */}
-                        <text
-                            className="sfx"
-                            x="40"
-                            y="250"
-                            textAnchor="middle"
-                            fontSize="150"
-                            fontWeight="900"
-                            fill="#c4161c"
-                            opacity={0}
-                            style={{ fontFamily: "var(--font-jp)" }}
-                            filter={`url(#${id}-ink)`}
-                        >
-                            斬
-                        </text>
                     </>
                 )}
 
