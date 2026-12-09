@@ -9,7 +9,7 @@ import { CAMERA_EASE } from "@/lib/camera";
  * mountains, sit behind their section's content and are hidden when the story is skipped.
  */
 
-export const SILHOUETTE = "#07070c";
+const SILHOUETTE = "#07070c";
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 /** Small running ninja: arms and legs swing (CSS) while the page is moving. */
@@ -214,13 +214,13 @@ export function ThrowingNinja({ className = "" }: { className?: string }) {
 }
 
 /** Rooftops for the village skyline: [x, width, height, tiers] in a 1440-wide frame. */
-export const VILLAGE = [
+const VILLAGE = [
     [0, 170, 90, 1], [150, 120, 140, 2], [260, 190, 70, 1], [430, 110, 190, 3], [530, 200, 95, 1],
     [720, 140, 130, 2], [850, 210, 80, 1], [1050, 120, 170, 3], [1160, 170, 100, 1], [1320, 140, 125, 2],
 ] as const;
 
 /** A curved pagoda roof (eaves flick up at both ends) over a block, repeated per tier. */
-export function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
+function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
     const base = 300;
     let d = `M${x + w * 0.12} ${base} L${x + w * 0.12} ${base - h * 0.45} L${x + w * 0.88} ${base - h * 0.45} L${x + w * 0.88} ${base} Z `;
     for (let t = 0; t < tiers; t++) {

@@ -23,7 +23,8 @@ const STARS = Array.from({ length: 70 }, (_, i) => ({
 
 /**
  * The story's sky, fixed behind the whole page. Scroll position is time of night:
- * dusk with a setting sun at the top of the page, full night with stars and a risen moon by the end.
+ * dusk with a setting sun at the top of the page, full night with stars by the end, and the moon rising from
+ * behind the hills in Chapter II.
  */
 export function Sky() {
     const root = useRef<HTMLDivElement>(null);
@@ -41,10 +42,19 @@ export function Sky() {
                 tl.fromTo(".sky-sun", { yPercent: 0, opacity: 1 }, { yPercent: 70, opacity: 0, duration: 0.3 }, 0)
                     .fromTo(".sky-dusk", { opacity: 1 }, { opacity: 0, duration: 0.55 }, 0.1)
                     .fromTo(".sky-stars", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.25)
-                    .fromTo(".sky-moon", { y: "62vh", scale: 0.8 }, { y: 0, scale: 1, duration: 0.7 }, 0.3)
-                    .fromTo(".sky-moon", { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.3)
                     .fromTo(".sky-far", { yPercent: 0 }, { yPercent: 18, duration: 1 }, 0)
                     .fromTo(".sky-near", { yPercent: 0 }, { yPercent: 30, duration: 1 }, 0);
+                // The moon rises over the dojo (Chapter II, once Chapter I's sun has set): it starts below the
+                // skyline, hidden behind the hills, and comes up from behind them as the chapter scrolls by.
+                // Refreshed last, after the pinned section above it has added its length to the page.
+                // (The hills are solid, so nothing of it shows through; its glow, which spreads well past the disc,
+                // comes up with it rather than lighting the sky above the hills before it has risen.)
+                gsap.set(".sky-moon", { opacity: 1 });
+                gsap.timeline({
+                    scrollTrigger: { trigger: document.getElementById("skills"), start: "top 75%", end: "bottom 30%", scrub: 0.6, refreshPriority: -1 },
+                })
+                    .fromTo(".sky-moon", { y: "85vh", scale: 0.9 }, { y: 0, scale: 1, ease: "power1.out", duration: 1 }, 0)
+                    .fromTo(".sky-moon-glow", { opacity: 0 }, { opacity: 1, ease: "power1.in", duration: 0.5 }, 0.15);
             });
             // Reduced motion: a still, moonlit night
             mm.add("(prefers-reduced-motion: reduce)", () => {
@@ -87,7 +97,7 @@ export function Sky() {
             {/* Moon (the rig is what the Contact finale moves and zooms; the moon inside rises with the page) */}
             <div className="sky-moon-rig absolute right-[9vw] top-[9vh]">
             <div className="sky-moon relative opacity-0">
-                <div className="absolute -inset-24 rounded-full bg-[radial-gradient(circle,rgba(255,236,200,0.18),transparent_65%)]" />
+                <div className="sky-moon-glow absolute -inset-24 rounded-full bg-[radial-gradient(circle,rgba(255,236,200,0.18),transparent_65%)]" />
                 <div className="relative h-24 w-24 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff8e6,#f1e2c0_55%,#cdb88f)] shadow-[0_0_60px_rgba(255,236,200,0.35)] sm:h-32 sm:w-32">
                     <span className="absolute left-[22%] top-[30%] h-4 w-5 rounded-full bg-[#d9c79f]/60" />
                     <span className="absolute left-[55%] top-[55%] h-6 w-6 rounded-full bg-[#d9c79f]/50" />
@@ -101,7 +111,6 @@ export function Sky() {
                 <path
                     d="M0 230 L120 170 L210 205 L330 120 L450 190 L560 150 L690 80 L800 170 L930 130 L1040 190 L1160 110 L1290 180 L1440 140 L1440 320 L0 320 Z"
                     fill="#0d0c16"
-                    opacity="0.85"
                 />
             </svg>
             <svg viewBox="0 0 1440 320" preserveAspectRatio="none" className="sky-near absolute inset-x-0 bottom-0 h-[24vh] w-full">
