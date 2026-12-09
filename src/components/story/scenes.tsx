@@ -399,43 +399,51 @@ export function EpilogueScene() {
                 <g fill={SILHOUETTE} stroke={rim} strokeWidth="2">
                     <path d="M8 476 C40 470 70 440 130 432 C190 440 220 470 252 476 L236 488 L24 488 Z" />
                     <path d="M30 336 C60 330 86 300 130 294 C174 300 200 330 230 336 L216 348 L44 348 Z" />
-                    <path d="M54 216 C80 210 104 180 130 172 C156 180 180 210 206 216 L192 228 L68 228 Z" />
+                    {/* the top roof ends in a short flat ridge, wide enough to stand on */}
+                    <path d="M54 216 C78 210 98 190 112 176 L148 176 C162 190 182 210 206 216 L192 228 L68 228 Z" />
                 </g>
-                {/* the ninja on the ridge, facing up toward the moon (up and to the right) */}
-                <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
-                    {/* katana strapped across the back, drawn first so the body hides it: only the wrapped hilt (over
-                        the shoulder, behind the head) and the scabbard's end (below the far hip) show */}
-                    <path d="M139 135 L117.4 101.6" fill="none" strokeWidth="6" strokeLinecap="round" />
-                    <path d="M139 135 L117.4 101.6" fill="none" stroke={SILHOUETTE} strokeWidth="3.6" strokeLinecap="round" />
-                    <ellipse cx="116.4" cy="99.7" rx="4" ry="1.5" transform="rotate(-57 116.4 99.7)" strokeWidth="1" />
-                    <path d="M115.5 98.1 L110.6 90.4" fill="none" stroke="#2a1d14" strokeWidth="3.2" strokeLinecap="round" />
-                    <path d="M114.2 95.8 L112.8 95.2 M112.7 93.4 L111.3 92.8" fill="none" stroke="#7a1015" strokeWidth="1" />
-                    {/* legs (a slight bend at the knee) and feet, planted on the roof either side of the ridge: the
-                        feet follow its slope (the roof is at y 174.8-178.6 under them) */}
-                    <path d="M122.4 172.6 L118 150 L124 128 M138 172.6 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M122.8 172.8 L116.6 175.8 M137.6 172.8 L144.4 176.2" fill="none" stroke={SILHOUETTE} strokeWidth="4.4" strokeLinecap="round" />
-                    {/* body, a touch broader at the shoulders */}
-                    <path d="M118 130 C115 112 118.6 97.4 130 93.6 C141.4 97.4 145 112 141 130 Z" />
-                    <circle cx="133" cy="84" r="9" />
-                    {/* far arm, bent a little, with a fist */}
-                    <path d="M128 102 L121.6 111 L118.4 119.4" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-                    <circle cx="118" cy="121" r="3" fill={SILHOUETTE} stroke="none" />
-                    {/* throwing arm, resting at the side (pointing 76deg, down and a little forward): rotates about the
-                        shoulder (138,102), the centre of its invisible pivot box */}
-                    <g className="epi-arm">
-                        <rect x="76" y="40" width="124" height="124" fill="none" stroke="none" />
-                        <path d="M138 102 L141.8 112.4 L143 121.6" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-                        <circle className="epi-hand" cx="143.5" cy="123.5" r="3.2" fill={SILHOUETTE} stroke="none" />
-                        {/* the kunai it catches, held by the handle, point outward along the arm */}
-                        <g className="epi-held" opacity="0" stroke="none" transform="translate(143.5 123.5) rotate(76) scale(0.5) translate(-31 -15)">
-                            <KunaiShape />
+                {/* the ninja on the ridge, facing up toward the moon (up and to the right); at the end of the finale it
+                    looks back at the camera (`.epi-eyes`) */}
+                <g className="epi-ninja">
+                    <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
+                        {/* katana strapped across the back, drawn first so the body hides it: only the wrapped hilt (over
+                            the shoulder, behind the head) and the scabbard's end (below the far hip) show */}
+                        <path d="M139 135 L117.4 101.6" fill="none" strokeWidth="6" strokeLinecap="round" />
+                        <path d="M139 135 L117.4 101.6" fill="none" stroke={SILHOUETTE} strokeWidth="3.6" strokeLinecap="round" />
+                        <ellipse cx="116.4" cy="99.7" rx="4" ry="1.5" transform="rotate(-57 116.4 99.7)" strokeWidth="1" />
+                        <path d="M115.5 98.1 L110.6 90.4" fill="none" stroke="#2a1d14" strokeWidth="3.2" strokeLinecap="round" />
+                        <path d="M114.2 95.8 L112.8 95.2 M112.7 93.4 L111.3 92.8" fill="none" stroke="#7a1015" strokeWidth="1" />
+                        {/* legs (a slight bend at the knee) and feet, planted flat on the top roof's ridge (y 176) */}
+                        <path d="M122.4 173.4 L118 150 L124 128 M138 173.4 L140 150 L134 128" fill="none" stroke={SILHOUETTE} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M122.6 173.6 L116.8 173.8 M137.8 173.6 L143.8 173.8" fill="none" stroke={SILHOUETTE} strokeWidth="4.4" strokeLinecap="round" />
+                        {/* body, a touch broader at the shoulders */}
+                        <path d="M118 130 C115 112 118.6 97.4 130 93.6 C141.4 97.4 145 112 141 130 Z" />
+                        <circle cx="133" cy="84" r="9" />
+                        {/* far arm, bent a little, with a fist */}
+                        <path d="M128 102 L121.6 111 L118.4 119.4" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                        <circle cx="118" cy="121" r="3" fill={SILHOUETTE} stroke="none" />
+                        {/* throwing arm, resting at the side (pointing 76deg, down and a little forward): rotates about the
+                            shoulder (138,102), the centre of its invisible pivot box */}
+                        <g className="epi-arm">
+                            <rect x="76" y="40" width="124" height="124" fill="none" stroke="none" />
+                            <path d="M138 102 L141.8 112.4 L143 121.6" fill="none" stroke={SILHOUETTE} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+                            <circle className="epi-hand" cx="143.5" cy="123.5" r="3.2" fill={SILHOUETTE} stroke="none" />
+                            {/* the kunai it catches, held by the handle, point outward along the arm */}
+                            <g className="epi-held" opacity="0" stroke="none" transform="translate(143.5 123.5) rotate(76) scale(0.5) translate(-31 -15)">
+                                <KunaiShape />
+                            </g>
                         </g>
+                    </g>
+                    <path className="epi-tail" d="M126 82 C114 80 102 86 88 82" stroke="#c4161c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+                    <path className="epi-tail" d="M126 85 C116 88 106 94 92 94" stroke="#c4161c" strokeWidth="2" fill="none" strokeLinecap="round" />
+                    {/* eyes, for when it turns its head back to the camera */}
+                    <g className="epi-eyes" opacity={0} stroke="#ffd9a8" strokeWidth="1.2" strokeLinecap="round">
+                        <path d="M128.6 83.6 L131.2 84" />
+                        <path d="M134.8 84 L137.4 83.6" />
                     </g>
                 </g>
                 {/* the point the Contact finale centres and zooms on: the ninja's chest */}
                 <circle className="epi-focus" cx="130" cy="128" r="1" fill="none" />
-                <path className="epi-tail" d="M126 82 C114 80 102 86 88 82" stroke="#c4161c" strokeWidth="2.6" fill="none" strokeLinecap="round" />
-                <path className="epi-tail" d="M126 85 C116 88 106 94 92 94" stroke="#c4161c" strokeWidth="2" fill="none" strokeLinecap="round" />
             </svg>
         </div>
     );

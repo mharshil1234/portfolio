@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useLenis } from "lenis/react";
 import { FaArrowRight } from "react-icons/fa";
 import { sendEmail } from "@/lib/actions/send-email";
 import { socials } from "@/data/content";
@@ -62,12 +63,18 @@ export function Contact() {
     const blade = useRef<HTMLDivElement>(null);
 
     const story = useStoryMode();
+    const lenis = useLenis();
+    /** The finale's hold, so "Send a scroll" can go back to where it began (the letter is in full view there). */
+    const finaleHold = useRef<ScrollTrigger | null>(null);
 
     /**
      * Story mode finale: when the page bottoms out, the section holds while its content fades away and the
      * camera pans and zooms onto the ninja on the tower, bringing it to the centre with the moon swelling
      * behind it. Positions are measured each frame (the moon is still rising with the page scroll), and the
      * zooms are centred on the points being moved, so each only needs a translate.
+     *
+     * Then the ending, still held: the ninja turns its head back to the camera, eyes catching the light, and
+     * the last line and the way on appear under it: write to me, or read the story again.
      */
     useGSAP(
         () => {
@@ -82,6 +89,17 @@ export function Contact() {
                 const content = sec.querySelector<HTMLElement>(".contact-content");
                 if (!tower || !focus || !rig || !moon || !content) return;
 
+                const eyes = sec.querySelector<SVGGElement>(".epi-eyes");
+                const finale = sec.querySelector<HTMLElement>(".finale");
+                if (!eyes || !finale) return;
+                const words = finale.querySelector<HTMLElement>(".finale-words")!;
+                const ways = finale.querySelector<HTMLElement>(".finale-ways")!;
+
+                // Share of the hold spent on the camera move; the ending plays out over the rest
+                const CAM = 140 / 240;
+                /** Progress through [a, b] of the hold, 0..1. */
+                const seg = (p: number, a: number, b: number) => gsap.utils.clamp(0, 1, (p - a) / (b - a));
+
                 const ZOOM = 2.6; // the ninja
                 const MOON_ZOOM = 4.2;
                 const cam = { tx: 0, ty: 0, mx: 0, my: 0 };
@@ -90,7 +108,8 @@ export function Contact() {
                     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
                 };
                 const ease = gsap.parseEase(CAMERA_EASE);
-                const apply = (p: number) => {
+                const apply = (raw: number) => {
+                    const p = gsap.utils.clamp(0, 1, raw / CAM);
                     const e = ease(p);
                     const W = window.innerWidth;
                     const H = window.innerHeight;
@@ -112,12 +131,33 @@ export function Contact() {
                         filter: `brightness(${1 + 0.18 * e})`,
                     });
                     gsap.set(content, { autoAlpha: 1 - gsap.utils.clamp(0, 1, p / 0.3) });
+                    ending(raw);
                 };
 
-                ScrollTrigger.create({
+                /** The ending's beats, at `raw` progress through the whole hold. */
+                const ending = (raw: number) => {
+                    // the look back: eyes open toward the camera, with a glint
+                    const look = seg(raw, CAM + 0.06, CAM + 0.14);
+                    gsap.set(eyes, { opacity: look, attr: { "stroke-width": 1.2 + 0.8 * Math.sin(Math.PI * look) } });
+                    // the last line, in the dark sky just above the moon; on a screen too short for that it sits on
+                    // the moon's face instead, in ink. Then the way on.
+                    const line = seg(raw, CAM + 0.2, CAM + 0.27);
+                    if (line > 0) {
+                        const top = moon.getBoundingClientRect().top;
+                        const h = words.offsetHeight;
+                        const above = top - h - 28 >= 12;
+                        words.style.top = `${above ? top - h - 28 : top + 36}px`;
+                        words.style.color = above ? "" : "#14110f";
+                        words.style.textShadow = above ? "" : "none";
+                    }
+                    gsap.set(words, { autoAlpha: line, y: -12 * (1 - line) });
+                    gsap.set(ways, { autoAlpha: seg(raw, CAM + 0.27, CAM + 0.34) });
+                };
+
+                finaleHold.current = ScrollTrigger.create({
                     trigger: sec,
                     start: "bottom bottom",
-                    end: "+=140%",
+                    end: "+=240%",
                     pin: true,
                     onUpdate: (self) => apply(self.progress),
                     onRefresh: (self) => apply(self.progress),
@@ -126,6 +166,10 @@ export function Contact() {
                 return () => {
                     gsap.set([tower, rig], { clearProps: "transform,filter" });
                     gsap.set(content, { clearProps: "opacity,visibility" });
+                    gsap.set(eyes, { clearProps: "all" });
+                    gsap.set([words, ways], { clearProps: "all" });
+                    words.style.top = words.style.color = words.style.textShadow = "";
+                    finaleHold.current = null;
                 };
             });
             return () => mm.revert();
@@ -365,6 +409,28 @@ export function Contact() {
             <div>
                 <section id="contact" ref={section} className="relative z-10 px-6 py-32 sm:py-40">
                     <EpilogueScene />
+
+                    {/* Story mode: the finale's ending, laid over the held screen (the section's bottom screenful,
+                        which is what the pin holds in view). Driven by the finale above. */}
+                    <div className="finale story-only pointer-events-none absolute inset-x-0 bottom-0 z-20 hidden h-[100svh] overflow-hidden md:block">
+                        <p className="finale-words invisible absolute inset-x-0 top-0 text-center text-3xl font-black tracking-tight text-white opacity-0 [text-shadow:0_2px_16px_rgba(0,0,0,0.9)] lg:text-5xl">
+                            The next mission is yours.
+                        </p>
+                        <div className="finale-ways invisible pointer-events-auto absolute inset-x-0 bottom-[8vh] flex justify-center gap-3 opacity-0">
+                            <button
+                                onClick={() => lenis?.scrollTo(finaleHold.current?.start ?? paper.current!, { duration: 1.6 })}
+                                className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
+                            >
+                                Send a scroll
+                            </button>
+                            <button
+                                onClick={() => lenis?.scrollTo(0, { duration: 2.4 })}
+                                className="rounded-full border border-white/25 bg-black/30 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/10"
+                            >
+                                Read it again
+                            </button>
+                        </div>
+                    </div>
 
                     <div className="contact-content mx-auto max-w-7xl">
                         <SectionHeader number="05" label="Send a scroll" title="Let's build" accent="#34d399" />
