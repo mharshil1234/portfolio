@@ -144,11 +144,12 @@ export function SectionHeader({
         <div ref={ref} className={`relative ${className}`}>
             <span
                 aria-hidden
-                className="bg-num pointer-events-none absolute -left-4 -top-20 select-none text-[9rem] font-black leading-none tracking-tighter text-white/[0.04] sm:-top-28 sm:text-[14rem]"
+                className="bg-num classic-only pointer-events-none absolute -left-4 -top-20 select-none text-[9rem] font-black leading-none tracking-tighter text-white/[0.04] sm:-top-28 sm:text-[14rem]"
             >
                 {number}
             </span>
-            <p className="relative mb-4 flex items-center gap-3 font-mono text-sm uppercase tracking-[0.3em]" style={{ color: accent }}>
+            {/* In story mode the chapter card before the section already gave its number and title */}
+            <p className="classic-only relative mb-4 flex items-center gap-3 font-mono text-sm uppercase tracking-[0.3em]" style={{ color: accent }}>
                 <span>{number}</span>
                 <span className="h-px w-8 bg-current opacity-60" />
                 <span>{label}</span>

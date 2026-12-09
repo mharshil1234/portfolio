@@ -153,16 +153,16 @@ export const chapters: Chapter[] = [
         id: "clubs",
         kanji: "第三章",
         numeral: "Chapter III",
-        title: "The Clans",
+        title: "Allies",
         lines: ["No shinobi trains alone."],
         narration:
-            "Two clans took Harshil in. Together they ran coding contests, workshops and a hackathon for more than 1,000 participants.",
+            "Two clans took Harshil in. In their dojos he learned to run the arena as well as fight in it.",
     },
     {
         id: "projects",
         kanji: "第四章",
         numeral: "Chapter IV",
-        title: "Missions",
+        title: "Trials",
         lines: ["Training means nothing until it is tested."],
         narration:
             "Then came the missions. The biggest: Cookoff 11, a contest platform judging code live for 500+ participants. Run along the rooftops to see them all.",
