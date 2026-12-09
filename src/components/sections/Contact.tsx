@@ -6,6 +6,7 @@ import { sendEmail } from "@/lib/actions/send-email";
 import { chapterFor, socials } from "@/data/content";
 import { isStoryOn, useStoryMode } from "@/lib/story";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
+import { CAMERA_EASE } from "@/lib/camera";
 import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
@@ -89,7 +90,7 @@ export function Contact() {
                     const r = el.getBoundingClientRect();
                     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
                 };
-                const ease = gsap.parseEase("power2.inOut");
+                const ease = gsap.parseEase(CAMERA_EASE);
                 const apply = (p: number) => {
                     const e = ease(p);
                     const W = window.innerWidth;
@@ -164,10 +165,13 @@ export function Contact() {
             !!moon && !!moonNow && moonNow.w > 0 && moonNow.y > 0 && moonNow.y < window.innerHeight && Number(getComputedStyle(moon).opacity) > 0.5;
         /**
          * Throw the kunai (wherever it is) into the moon: it shrinks into the distance, then a glint flashes on
-         * the moon and it brightens for a moment.
+         * the moon and it brightens for a moment, and a seal as big as the moon stamps SENT across it.
          */
         const throwAtMoon = (duration: number) => {
             const ping = document.querySelector<HTMLElement>(".k-ping")!;
+            const seal = document.querySelector<HTMLElement>(".k-seal")!;
+            /** The seal is drawn 120px square: scale it to the moon's size on screen. */
+            const moonScale = () => (moon!.getBoundingClientRect().width * 0.62) / 120;
             tl.set(streak, { scaleX: 0 })
                 .to(k, {
                     x: () => centre(moon!).x,
@@ -182,7 +186,10 @@ export function Contact() {
                 .set(ping, { autoAlpha: 1, x: () => centre(moon!).x, y: () => centre(moon!).y, scale: 0, rotate: 0 })
                 .to(ping, { scale: 1.4, rotate: 90, duration: 0.18, ease: "power2.out" })
                 .fromTo(moon, { filter: "brightness(1.8)" }, { filter: "brightness(1)", duration: 0.9, ease: "power2.out", clearProps: "filter", immediateRender: false }, "<")
-                .to(ping, { scale: 0, rotate: 180, autoAlpha: 0, duration: 0.35, ease: "power2.in" });
+                .to(ping, { scale: 0, rotate: 180, autoAlpha: 0, duration: 0.35, ease: "power2.in" })
+                .set(seal, { autoAlpha: 0, x: () => centre(moon!).x, y: () => centre(moon!).y, scale: () => moonScale() * 2.6, rotate: -30 }, "<-0.1")
+                .to(seal, { autoAlpha: 0.92, scale: moonScale, rotate: -8, duration: 0.25, ease: "power4.in" }, "<")
+                .to(seal, { autoAlpha: 0, scale: () => moonScale() * 1.1, duration: 0.6, ease: "power2.in" }, "+=1.1");
         };
         /** Fly off the screen from wherever the kunai is, along `angle`, leaving a streak. */
         const throwOff = (angle: number, duration: number) => {
@@ -343,6 +350,14 @@ export function Contact() {
                 <svg viewBox="-20 -20 40 40" className="absolute -left-6 -top-6 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,255,255,0.9)]">
                     <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fff" />
                 </svg>
+            </div>
+
+            <div className="k-seal story-only pointer-events-none invisible fixed left-0 top-0 z-50 opacity-0" aria-hidden>
+                <div className="absolute -left-[60px] -top-[60px] mix-blend-multiply">
+                    <Hanko size={120} rotate={0}>
+                        <span className="text-3xl">SENT</span>
+                    </Hanko>
+                </div>
             </div>
 
             <Toast toast={toast} onClose={closeToast} />

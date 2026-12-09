@@ -5,12 +5,14 @@ import { FaArrowUp } from "react-icons/fa";
 import { socials } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko } from "@/components/ui/ninja";
+import { Journey } from "@/components/story/Journey";
 
 export function Footer() {
     const lenis = useLenis();
 
     return (
         <footer className="relative z-10 border-t border-white/10 px-6 py-10">
+            <Journey />
             <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 md:flex-row">
                 <div className="flex items-center gap-4">
                     <Hanko size={36}>HM</Hanko>

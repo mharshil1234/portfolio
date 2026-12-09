@@ -5,6 +5,10 @@ import { useLenis } from "lenis/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { navSections, profile } from "@/data/content";
 import { StoryToggle } from "@/components/story/StoryToggle";
+import { MiniNinja } from "@/components/story/scenes";
+import { gsap } from "@/lib/gsap";
+import { isStoryOn } from "@/lib/story";
+import { CAMERA_EASE } from "@/lib/camera";
 
 export function Navbar() {
     const lenis = useLenis();
@@ -14,6 +18,34 @@ export function Navbar() {
     const [open, setOpen] = useState(false);
     // Section picked from the mobile menu, scrolled to once the menu has closed.
     const pending = useRef<HTMLElement | null>(null);
+    const whipRef = useRef<HTMLDivElement>(null);
+    const dashRef = useRef<HTMLDivElement>(null);
+
+    /**
+     * Story mode: a jump to another section is a whip-pan, not a plain scroll. The screen smears with motion
+     * blur on the way, and a little ninja dashes along the top of the screen in the direction of travel.
+     */
+    const whipPan = (target: HTMLElement, duration: number) => {
+        if (!isStoryOn() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const blur = whipRef.current;
+        const dash = dashRef.current;
+        if (!blur || !dash) return;
+        const down = target.getBoundingClientRect().top > 0;
+        const W = window.innerWidth;
+        const runner = dash.querySelector<HTMLElement>(".mini-ninja");
+        gsap.killTweensOf([blur, dash]);
+        runner?.classList.add("is-running");
+        gsap.timeline({ onComplete: () => runner?.classList.remove("is-running") })
+            .fromTo(blur, { autoAlpha: 0 }, { autoAlpha: 1, duration: duration * 0.25, ease: "power2.in" }, 0)
+            .to(blur, { autoAlpha: 0, duration: duration * 0.35, ease: "power2.out" }, duration * 0.6)
+            .fromTo(
+                dash,
+                { autoAlpha: 1, x: down ? -60 : W + 60, scaleX: down ? 1 : -1 },
+                { x: down ? W + 60 : -60, duration, ease: CAMERA_EASE },
+                0,
+            )
+            .set(dash, { autoAlpha: 0 });
+    };
 
     // Hide when scrolling down, reveal when scrolling up.
     useLenis(({ scroll, direction }) => {
@@ -49,6 +81,7 @@ export function Navbar() {
         if (!target) return;
         pending.current = null;
         const id = requestAnimationFrame(() => {
+            whipPan(target, 1.4);
             if (lenis) lenis.scrollTo(target, { offset: 0, duration: 1.4, force: true });
             else target.scrollIntoView({ behavior: "smooth" });
         });
@@ -62,6 +95,7 @@ export function Navbar() {
             pending.current = target;
             setOpen(false);
         } else if (lenis) {
+            whipPan(target, 1.4);
             lenis.scrollTo(target, { offset: 0, duration: 1.4 });
         } else {
             target.scrollIntoView({ behavior: "smooth" });
@@ -70,6 +104,13 @@ export function Navbar() {
 
     return (
         <>
+            {/* Story mode whip-pan (see whipPan): the motion blur over the page, and the dashing ninja */}
+            <div ref={whipRef} className="pointer-events-none invisible fixed inset-0 z-40 opacity-0 backdrop-blur-[7px]" aria-hidden />
+            <div ref={dashRef} className="pointer-events-none invisible fixed left-0 top-[86px] z-[60] opacity-0" aria-hidden>
+                <div className="mini-ninja">
+                    <MiniNinja width={30} />
+                </div>
+            </div>
             <motion.header
                 initial={{ y: -100 }}
                 animate={{ y: hidden ? -100 : 0 }}

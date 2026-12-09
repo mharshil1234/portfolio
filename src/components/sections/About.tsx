@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { CAMERA_MEDIA, pushIn } from "@/lib/camera";
 import { chapterFor, profile } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { ScrubText, TiltCard } from "@/components/ui/motion";
@@ -91,38 +92,83 @@ export function About() {
         { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
-    return (
-        <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
-            <OriginScene />
-            <div className="mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
-                <TiltCard className="mx-auto w-full max-w-md" max={6}>
-                    <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
-                        <Image
-                            src={profile.photo}
-                            alt={profile.name}
-                            fill
-                            sizes="(min-width: 768px) 40vw, 90vw"
-                            className="about-photo classic-only object-cover object-[50%_15%] grayscale-[35%] will-change-transform"
-                        />
-                        <PaintedPortrait />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/80 via-transparent to-transparent" />
-                        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(5,5,5,0.7))]" />
-                    </div>
-                    {/* Torn ink-brush frame over the photo edges */}
-                    <div className="pointer-events-none absolute -inset-2 border-[14px] border-[#050505] [filter:url(#ink-rough)]" aria-hidden />
-                    <div className="absolute -right-2 -top-4 origin-top-right scale-75 [transform:translateZ(60px)] sm:-right-5 sm:-top-5 sm:scale-100">
-                        <Hanko size={92} rotate={-8} stamp>
-                            <Shuriken size={52} />
-                        </Hanko>
-                    </div>
-                </TiltCard>
+    /**
+     * Story mode, closing shot: the chapter holds while the portrait and text fade, and the camera pushes in on
+     * the meditating ninja until they sit in the middle of the screen against the setting sun; at the end of
+     * the push they open their eyes. (The same move the Contact finale makes on the tower.)
+     */
+    useGSAP(
+        () => {
+            if (!story) return;
+            const mm = gsap.matchMedia();
+            mm.add(CAMERA_MEDIA, () => {
+                const sec = root.current!;
+                const scene = sec.querySelector<HTMLElement>(".origin-scene");
+                const svg = sec.querySelector<SVGSVGElement>(".origin-svg");
+                const focus = sec.querySelector(".origin-focus");
+                const eyes = sec.querySelector(".origin-eyes");
+                if (!scene || !svg || !focus || !eyes) return;
+                const done = pushIn({
+                    section: sec,
+                    target: svg,
+                    focus,
+                    content: sec.querySelector<HTMLElement>(".about-content"),
+                    zoom: 3.6,
+                    atY: 0.56,
+                    onProgress: (e, p) => {
+                        // lift the scene's fade-out mask as the ninja comes up into the frame
+                        const m = `linear-gradient(to bottom, #000 ${55 + 45 * e}%, transparent ${92 + 8 * e}%)`;
+                        scene.style.maskImage = m;
+                        scene.style.webkitMaskImage = m;
+                        gsap.set(eyes, { opacity: gsap.utils.clamp(0, 1, (p - 0.82) / 0.1) });
+                    },
+                });
+                return () => {
+                    done();
+                    scene.style.maskImage = scene.style.webkitMaskImage = "";
+                    gsap.set(eyes, { opacity: 0 });
+                };
+            });
+            return () => mm.revert();
+        },
+        { scope: root, dependencies: [story], revertOnUpdate: true },
+    );
 
-                <div>
-                    <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
-                    <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
-                    <Narration text={chapterFor("about").narration} className="mt-12" />
+    return (
+        // The closing shot pins the section, wrapping it in a spacer; this wrapper keeps that out of React's way
+        <div>
+            <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
+                <OriginScene />
+                <div className="about-content mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
+                    <TiltCard className="mx-auto w-full max-w-md" max={6}>
+                        <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
+                            <Image
+                                src={profile.photo}
+                                alt={profile.name}
+                                fill
+                                sizes="(min-width: 768px) 40vw, 90vw"
+                                className="about-photo classic-only object-cover object-[50%_15%] grayscale-[35%] will-change-transform"
+                            />
+                            <PaintedPortrait />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/80 via-transparent to-transparent" />
+                            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_55%,rgba(5,5,5,0.7))]" />
+                        </div>
+                        {/* Torn ink-brush frame over the photo edges */}
+                        <div className="pointer-events-none absolute -inset-2 border-[14px] border-[#050505] [filter:url(#ink-rough)]" aria-hidden />
+                        <div className="absolute -right-2 -top-4 origin-top-right scale-75 [transform:translateZ(60px)] sm:-right-5 sm:-top-5 sm:scale-100">
+                            <Hanko size={92} rotate={-8} stamp>
+                                <Shuriken size={52} />
+                            </Hanko>
+                        </div>
+                    </TiltCard>
+
+                    <div>
+                        <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
+                        <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
+                        <Narration text={chapterFor("about").narration} className="mt-12" />
+                    </div>
                 </div>
-            </div>
-        </section>
+            </section>
+        </div>
     );
 }

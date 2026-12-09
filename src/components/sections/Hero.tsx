@@ -5,6 +5,8 @@ import { useLenis } from "lenis/react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { profile } from "@/data/content";
 import { useIntroDone } from "@/lib/intro";
+import { useStoryMode } from "@/lib/story";
+import { CAMERA_EASE } from "@/lib/camera";
 import { Magnetic, RevealHeading } from "@/components/ui/motion";
 import { NinjaStage } from "@/components/ninja/NinjaStage";
 
@@ -12,6 +14,7 @@ export function Hero() {
     const root = useRef<HTMLElement>(null);
     const lenis = useLenis();
     const introDone = useIntroDone();
+    const story = useStoryMode();
 
     // Supporting copy fades in once the intro has burned away
     useGSAP(
@@ -27,19 +30,36 @@ export function Hero() {
 
     useGSAP(
         () => {
-
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
-                // Scroll away: content scales down, blurs and drifts up; the ninja sinks and grows
+                // Scroll away: content scales down, blurs and drifts up
                 const tl = gsap.timeline({
                     scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
                 });
-                tl.to(".hero-content", { yPercent: -35, scale: 0.88, opacity: 0, filter: "blur(10px)", ease: "none" }, 0)
-                    .to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none" }, 0);
+                tl.to(".hero-content", { yPercent: -35, scale: 0.88, opacity: 0, filter: "blur(10px)", ease: "none", duration: 1 }, 0);
+                if (!story) {
+                    // the ninja sinks and grows
+                    tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
+                    return;
+                }
+                // Story mode, the opening shot in reverse of the finale: the camera pulls back and rises, so the
+                // kneeling ninja shrinks to a speck on the horizon (where Chapter I finds them meditating). The
+                // blade stays white-hot through the pull-back and only cools to steel as the next chapter arrives.
+                const stage = root.current!.querySelector<HTMLElement>(".hero-ninja .stage");
+                const focus = root.current!.querySelector(".hero-ninja .blade");
+                if (stage && focus) {
+                    const s = stage.getBoundingClientRect();
+                    const f = focus.getBoundingClientRect();
+                    const ox = ((f.left + f.width / 2 - s.left) / s.width) * 100;
+                    const oy = ((f.bottom - s.top) / s.height) * 100;
+                    tl.to(stage, { scale: 0.18, yPercent: -18, transformOrigin: `${ox}% ${oy}%`, ease: CAMERA_EASE, duration: 1 }, 0)
+                        .to(".hero-ninja", { opacity: 0, ease: "power2.in", duration: 0.35 }, 0.65);
+                }
+                tl.to(".hero-ninja .blade-heat", { opacity: 0, ease: "power1.in", duration: 0.3 }, 0.55);
             });
             return () => mm.revert();
         },
-        { scope: root },
+        { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
     const goTo = (id: string) => {

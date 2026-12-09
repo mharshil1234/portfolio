@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useRef } from "react";
 import { FiCalendar, FiExternalLink, FiGithub, FiLinkedin } from "react-icons/fi";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { CAMERA_EASE } from "@/lib/camera";
+import { useStoryMode } from "@/lib/story";
 import { chapterFor, clubs } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { SectionHeader } from "@/components/ui/ninja";
@@ -13,6 +15,7 @@ import { VillageScene } from "@/components/story/scenes";
 /** A nobori war banner: unfurls downward on scroll, then sways gently on its pole. */
 function ClanBanner({ club, index }: { club: (typeof clubs)[number]; index: number }) {
     const ref = useRef<HTMLDivElement>(null);
+    const story = useStoryMode();
 
     useGSAP(
         () => {
@@ -31,10 +34,22 @@ function ClanBanner({ club, index }: { club: (typeof clubs)[number]; index: numb
                     yoyo: true,
                     repeat: -1,
                 });
+                // Story mode: each banner is a close-up the camera racks focus onto as it arrives
+                if (story)
+                    gsap.fromTo(
+                        ref.current,
+                        { scale: 1.14, filter: "blur(6px)" },
+                        {
+                            scale: 1,
+                            filter: "blur(0px)",
+                            ease: CAMERA_EASE,
+                            scrollTrigger: { trigger: ref.current, start: "top 95%", end: "top 45%", scrub: 0.6 },
+                        },
+                    );
             });
             return () => mm.revert();
         },
-        { scope: ref },
+        { scope: ref, dependencies: [story], revertOnUpdate: true },
     );
 
     const links = [

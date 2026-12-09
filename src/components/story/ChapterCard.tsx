@@ -9,7 +9,7 @@ import { Hanko } from "@/components/ui/ninja";
  * Full-screen chapter title card that holds the screen while you scroll through it:
  * the narrator's lead-in lines fade through one by one, then the chapter kanji is brushed in
  * top to bottom, the title rises, the brush line paints across and the seal stamps.
- * At the end the whole card drifts up and dissolves into the chapter.
+ * At the end the camera pushes through the kanji into the chapter.
  */
 export function ChapterCard({ chapter }: { chapter: Chapter }) {
     const ref = useRef<HTMLDivElement>(null);
@@ -37,8 +37,11 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
                     .fromTo(".cc-char", { yPercent: 115, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1, stagger: 0.06, ease: "expo.out" }, t + 0.6)
                     .fromTo(stroke, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, t + 1.1)
                     .fromTo(".cc-seal", { scale: 2.6, opacity: 0, rotate: -30 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.35, ease: "power4.in" }, t + 1.9)
-                    // hold, then dissolve upward into the chapter
-                    .to(".cc-title", { yPercent: -40, opacity: 0, filter: "blur(10px)", duration: 1.2, ease: "power2.in" }, t + 3.4);
+                    // hold, then the camera pushes through the kanji: the title falls away while the brushed
+                    // character rushes at the screen until one stroke fills it, and the chapter opens behind it
+                    .to(".cc-words", { yPercent: -30, opacity: 0, filter: "blur(10px)", duration: 0.8, ease: "power2.in" }, t + 3.4)
+                    .to(".cc-kanji", { scale: 34, duration: 1.6, ease: "power3.in" }, t + 3.4)
+                    .to(".cc-kanji", { opacity: 0, duration: 0.45, ease: "power1.in" }, t + 4.55);
             });
             return () => mm.revert();
         },
@@ -62,12 +65,12 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
 
                 <div className="cc-title relative flex items-center gap-6 sm:gap-10">
                     <span
-                        className="cc-kanji select-none font-jp text-5xl font-black leading-none text-seal [filter:url(#ink-rough)] [writing-mode:vertical-rl] sm:text-7xl"
+                        className="cc-kanji relative z-10 select-none font-jp text-5xl font-black leading-none text-seal [filter:url(#ink-rough)] [writing-mode:vertical-rl] sm:text-7xl"
                         aria-hidden
                     >
                         {chapter.kanji}
                     </span>
-                    <div>
+                    <div className="cc-words">
                         <p className="cc-numeral font-mono text-xs uppercase tracking-[0.35em] text-white/60 sm:text-sm">{chapter.numeral}</p>
                         <h2 className="mt-3 text-6xl font-black leading-[0.9] tracking-tight sm:text-8xl lg:text-9xl" aria-label={chapter.title}>
                             {chapter.title.split(" ").map((word, wi) => (

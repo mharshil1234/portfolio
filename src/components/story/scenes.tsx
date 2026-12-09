@@ -2,13 +2,14 @@
 
 import { useRef, type RefObject } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { CAMERA_EASE } from "@/lib/camera";
 
 /**
  * Story-mode backdrops, one per chapter. All are decorative silhouettes in the same ink as the sky's
  * mountains, sit behind their section's content and are hidden when the story is skipped.
  */
 
-const SILHOUETTE = "#07070c";
+export const SILHOUETTE = "#07070c";
 const MOTION_OK = "(prefers-reduced-motion: no-preference)";
 
 /** Small running ninja: arms and legs swing (CSS) while the page is moving. */
@@ -82,8 +83,8 @@ export function OriginScene() {
     );
 
     return (
-        <div ref={ref} className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent_92%)] md:block" aria-hidden>
-            <svg viewBox="0 0 1440 420" preserveAspectRatio="xMaxYMax slice" className="absolute inset-x-0 bottom-0 h-[55%] w-full">
+        <div ref={ref} className="origin-scene story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent_92%)] md:block" aria-hidden>
+            <svg viewBox="0 0 1440 420" preserveAspectRatio="xMaxYMax slice" className="origin-svg absolute inset-x-0 bottom-0 h-[55%] w-full overflow-visible">
                 <defs>
                     <radialGradient id="origin-sun-g">
                         <stop offset="0" stopColor="#ff9a4a" stopOpacity="0.55" />
@@ -114,6 +115,14 @@ export function OriginScene() {
                     {/* sword laid down beside them */}
                     <path d="M1222 248.9 L1290 247.9" stroke={SILHOUETTE} strokeWidth="3.4" strokeLinecap="round" />
                     <path d="M1232 244.5 L1232 249" stroke={SILHOUETTE} strokeWidth="3" strokeLinecap="round" />
+
+                    {/* eyes, opened by the chapter's closing push-in (see About), lit by the low sun */}
+                    <g className="origin-eyes" opacity={0} stroke="#ffc58a" strokeWidth="1.1" strokeLinecap="round">
+                        <path d="M1175.6 194.2 L1178.6 194.6" />
+                        <path d="M1183.4 194.6 L1186.4 194.2" />
+                    </g>
+                    {/* the point that push-in centres on: the ninja's chest */}
+                    <circle className="origin-focus" cx="1181" cy="222" r="1" fill="none" />
                 </g>
 
                 {/* drifting petals */}
@@ -130,7 +139,8 @@ export function OriginScene() {
 }
 
 /**
- * Chapter II: the dojo. Paper lanterns hang from a beam and sway; the board below is where the training happens.
+ * Chapter II: the dojo. Paper lanterns hang from a beam and sway, lighting one by one as the chapter goes by;
+ * the board below is where the training happens.
  */
 export function DojoScene() {
     const ref = useRef<HTMLDivElement>(null);
@@ -151,6 +161,18 @@ export function DojoScene() {
                     { yPercent: -60 },
                     { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "top 30%", scrub: true } },
                 );
+                // The lanterns light one by one as the chapter is read, the last as it ends
+                gsap.fromTo(
+                    ".dojo-light",
+                    { filter: "brightness(0.3) saturate(0.5)", boxShadow: "0 0 0px rgba(255,106,43,0)" },
+                    {
+                        filter: "brightness(1) saturate(1)",
+                        boxShadow: "0 0 50px rgba(255,106,43,0.55)",
+                        stagger: 1,
+                        ease: "power2.out",
+                        scrollTrigger: { trigger: ref.current!.parentElement, start: "top 40%", end: "bottom 80%", scrub: 0.5 },
+                    },
+                );
             });
             return () => mm.revert();
         },
@@ -169,7 +191,7 @@ export function DojoScene() {
             {lanterns.map((l, i) => (
                 <div key={i} className="dojo-lantern absolute top-5 flex flex-col items-center" style={{ left: l.left, transform: `scale(${l.size})`, transformOrigin: "50% 0%" }}>
                     <span className="w-px bg-white/30" style={{ height: l.rope }} />
-                    <span className="relative flex h-16 w-11 items-center justify-center rounded-[45%] bg-gradient-to-b from-[#d8371f] via-[#ff6a2b] to-[#c4161c] shadow-[0_0_50px_rgba(255,106,43,0.55)]">
+                    <span className="dojo-light relative flex h-16 w-11 items-center justify-center rounded-[45%] bg-gradient-to-b from-[#d8371f] via-[#ff6a2b] to-[#c4161c] shadow-[0_0_50px_rgba(255,106,43,0.55)]">
                         <span className="absolute inset-x-0 top-0 h-2 rounded-t-sm bg-[#2a170a]" />
                         <span className="absolute inset-x-0 bottom-0 h-2 rounded-b-sm bg-[#2a170a]" />
                         <span className="font-jp text-sm font-black text-[#2a0a06]/70">{["道", "場", "忍"][i]}</span>
@@ -205,13 +227,13 @@ export function ThrowingNinja({ className = "" }: { className?: string }) {
 }
 
 /** Rooftops for the village skyline: [x, width, height, tiers] in a 1440-wide frame. */
-const VILLAGE = [
+export const VILLAGE = [
     [0, 170, 90, 1], [150, 120, 140, 2], [260, 190, 70, 1], [430, 110, 190, 3], [530, 200, 95, 1],
     [720, 140, 130, 2], [850, 210, 80, 1], [1050, 120, 170, 3], [1160, 170, 100, 1], [1320, 140, 125, 2],
 ] as const;
 
 /** A curved pagoda roof (eaves flick up at both ends) over a block, repeated per tier. */
-function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
+export function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
     const base = 300;
     let d = `M${x + w * 0.12} ${base} L${x + w * 0.12} ${base - h * 0.45} L${x + w * 0.88} ${base - h * 0.45} L${x + w * 0.88} ${base} Z `;
     for (let t = 0; t < tiers; t++) {
@@ -227,7 +249,8 @@ function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
 
 /**
  * Chapter III: a village at night. A string of lanterns crosses the sky and lights up one by one as you
- * scroll, and a ninja walks the rooftops from one clan's banner to the next.
+ * scroll, and a ninja walks the rooftops from one clan's banner to the next. The camera drifts in close over
+ * the roofs mid-chapter and pulls back to the whole lit village as it ends.
  */
 export function VillageScene() {
     const ref = useRef<HTMLDivElement>(null);
@@ -241,6 +264,11 @@ export function VillageScene() {
                 gsap.fromTo(".vil-glow", { opacity: 0.12 }, { opacity: 1, stagger: 0.25, ease: "power2.out", scrollTrigger: st });
                 gsap.fromTo(".vil-walker", { left: "4%" }, { left: "92%", ease: "none", scrollTrigger: { trigger: ref.current, start: "top 60%", end: "bottom 40%", scrub: 0.5 } });
                 gsap.fromTo(".vil-roofs", { yPercent: 12 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: true } });
+                // The camera drifts in low over the rooftops, close behind the walker, then pulls back at the
+                // end of the chapter to the whole village with every lantern lit
+                gsap.timeline({ scrollTrigger: { trigger: ref.current, start: "top 30%", end: "bottom 70%", scrub: 0.8 } })
+                    .fromTo(".vil-camera", { scale: 1 }, { scale: 1.3, ease: CAMERA_EASE, duration: 1 })
+                    .to(".vil-camera", { scale: 1, ease: CAMERA_EASE, duration: 1 }, "+=0.3");
             });
             mm.add("(prefers-reduced-motion: reduce)", () => {
                 gsap.set(".vil-glow", { opacity: 1 });
@@ -256,37 +284,39 @@ export function VillageScene() {
             className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_93%,transparent)] md:block"
             aria-hidden
         >
-            {/* lantern string across the top */}
-            <svg viewBox="0 0 1440 160" preserveAspectRatio="none" className="absolute inset-x-0 top-6 h-40 w-full">
-                <path d="M-20 20 Q720 150 1460 20" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-            </svg>
-            {Array.from({ length: LANTERNS }, (_, i) => {
-                const f = (i + 1) / (LANTERNS + 1);
-                // follow the rope's curve (quadratic, sagging to the middle)
-                const sag = 4 * f * (1 - f);
-                return (
-                    <span key={i} className="absolute -translate-x-1/2" style={{ left: `${f * 100}%`, top: `calc(1.5rem + ${0.125 + sag * 0.56} * 10rem)` }}>
-                        <span className="mx-auto block h-3 w-px bg-white/25" />
-                        <span className="relative block h-7 w-5 rounded-[45%] bg-[#3a0f0a]">
-                            <span className="vil-glow absolute inset-0 rounded-[45%] bg-gradient-to-b from-[#ff8a3d] to-[#c4161c] opacity-[0.12] shadow-[0_0_28px_rgba(255,120,50,0.7)]" />
-                        </span>
-                    </span>
-                );
-            })}
-
-            {/* rooftops along the bottom, with the walker on the street in front */}
-            <div className="vil-roofs absolute inset-x-0 bottom-0 h-[38%]">
-                <svg viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                    {/* moonlit rim on the roof edges, then the solid silhouette */}
-                    <path d={VILLAGE.map(pagoda).join(" ")} fill="none" stroke="rgba(255,236,200,0.16)" strokeWidth="3" />
-                    <path d={VILLAGE.map(pagoda).join(" ")} fill={SILHOUETTE} />
-                    <rect x="0" y="296" width="1440" height="4" fill={SILHOUETTE} />
+            <div className="vil-camera absolute inset-0 origin-[50%_88%]">
+                {/* lantern string across the top */}
+                <svg viewBox="0 0 1440 160" preserveAspectRatio="none" className="absolute inset-x-0 top-6 h-40 w-full">
+                    <path d="M-20 20 Q720 150 1460 20" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
                 </svg>
-                <div className="vil-walker absolute bottom-[1%] left-[4%]">
-                    <div className="mini-ninja is-running">
-                        <MiniNinja width={34} />
+                {Array.from({ length: LANTERNS }, (_, i) => {
+                    const f = (i + 1) / (LANTERNS + 1);
+                    // follow the rope's curve (quadratic, sagging to the middle)
+                    const sag = 4 * f * (1 - f);
+                    return (
+                        <span key={i} className="absolute -translate-x-1/2" style={{ left: `${f * 100}%`, top: `calc(1.5rem + ${0.125 + sag * 0.56} * 10rem)` }}>
+                            <span className="mx-auto block h-3 w-px bg-white/25" />
+                            <span className="relative block h-7 w-5 rounded-[45%] bg-[#3a0f0a]">
+                                <span className="vil-glow absolute inset-0 rounded-[45%] bg-gradient-to-b from-[#ff8a3d] to-[#c4161c] opacity-[0.12] shadow-[0_0_28px_rgba(255,120,50,0.7)]" />
+                            </span>
+                        </span>
+                    );
+                })}
+
+                {/* rooftops along the bottom, with the walker on the street in front */}
+                <div className="vil-roofs absolute inset-x-0 bottom-0 h-[38%]">
+                    <svg viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                        {/* moonlit rim on the roof edges, then the solid silhouette */}
+                        <path d={VILLAGE.map(pagoda).join(" ")} fill="none" stroke="rgba(255,236,200,0.16)" strokeWidth="3" />
+                        <path d={VILLAGE.map(pagoda).join(" ")} fill={SILHOUETTE} />
+                        <rect x="0" y="296" width="1440" height="4" fill={SILHOUETTE} />
+                    </svg>
+                    <div className="vil-walker absolute bottom-[1%] left-[4%]">
+                        <div className="mini-ninja is-running">
+                            <MiniNinja width={34} />
+                        </div>
                     </div>
-                </div>
+            </div>
             </div>
         </div>
     );
