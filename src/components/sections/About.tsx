@@ -4,11 +4,10 @@ import Image from "next/image";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { CAMERA_MEDIA, pushIn } from "@/lib/camera";
-import { chapterFor, profile } from "@/data/content";
+import { profile } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { ScrubText, TiltCard } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
-import { Narration } from "@/components/story/Narration";
 import { OriginScene } from "@/components/story/scenes";
 
 /** Thick brush strokes, zig-zagging down the frame, that together paint the whole portrait in. */
@@ -165,7 +164,6 @@ export function About() {
                     <div>
                         <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
                         <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
-                        <Narration text={chapterFor("about").narration} className="mt-12" />
                     </div>
                 </div>
             </section>

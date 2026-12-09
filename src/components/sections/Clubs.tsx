@@ -6,10 +6,9 @@ import { FiCalendar, FiExternalLink, FiGithub, FiLinkedin } from "react-icons/fi
 import { gsap, useGSAP } from "@/lib/gsap";
 import { CAMERA_EASE } from "@/lib/camera";
 import { useStoryMode } from "@/lib/story";
-import { chapterFor, clubs } from "@/data/content";
+import { clubs } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { SectionHeader } from "@/components/ui/ninja";
-import { Narration } from "@/components/story/Narration";
 import { VillageScene } from "@/components/story/scenes";
 
 /** A nobori war banner: unfurls downward on scroll, then sways gently on its pole. */
@@ -114,7 +113,6 @@ export function Clubs() {
             <VillageScene />
             <div className="mx-auto max-w-6xl">
                 <SectionHeader number="03" label="Clans" title="Clans & dojos." accent="#f87171" className="mb-20" />
-                <Narration text={chapterFor("clubs").narration} className="-mt-8 mb-20" tilt={-1} />
                 <div className="grid gap-16 md:grid-cols-2 md:gap-12">
                     {clubs.map((club, i) => (
                         <ClanBanner key={club.name} club={club} index={i} />

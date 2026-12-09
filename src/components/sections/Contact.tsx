@@ -3,14 +3,13 @@
 import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { FaArrowRight } from "react-icons/fa";
 import { sendEmail } from "@/lib/actions/send-email";
-import { chapterFor, socials } from "@/data/content";
+import { socials } from "@/data/content";
 import { isStoryOn, useStoryMode } from "@/lib/story";
 import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { CAMERA_EASE } from "@/lib/camera";
 import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
-import { Narration } from "@/components/story/Narration";
 import { EpilogueScene, KunaiShape } from "@/components/story/scenes";
 
 const EMPTY = { name: "", email: "", message: "" };
@@ -374,7 +373,6 @@ export function Contact() {
                             delay={0.15}
                             className="text-5xl font-black leading-[0.95] tracking-tight text-orange-400 sm:text-6xl lg:text-7xl"
                         />
-                        <Narration text={chapterFor("contact").narration} className="mt-10" tilt={1.5} />
 
                         <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
                             {/* The letter */}

@@ -2,10 +2,9 @@
 
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
-import { chapterFor, skills } from "@/data/content";
+import { skills } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
-import { Narration } from "@/components/story/Narration";
 import { DojoScene, ThrowingNinja } from "@/components/story/scenes";
 
 const NUMERALS = ["I", "II", "III", "IV"];
@@ -206,7 +205,6 @@ export function Skills() {
             <DojoScene />
             <div className="mx-auto mb-16 max-w-7xl px-6">
                 <SectionHeader number="02" label="Arsenal" title="My arsenal." accent="#22d3ee" />
-                <Narration text={chapterFor("skills").narration} className="mt-10" tilt={1.2} />
             </div>
 
             <TargetBoard />

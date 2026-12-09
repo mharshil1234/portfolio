@@ -118,7 +118,7 @@ export const navSections = [
 
 /**
  * Story mode: chapter title cards and narrator captions.
- * `lines` play on the title card before the chapter name; `narration` sits in a caption box inside the chapter.
+ * `lines` play on the title card before the chapter name.
  */
 export type Chapter = {
     /** id of the section this chapter introduces */
@@ -127,7 +127,6 @@ export type Chapter = {
     numeral: string;
     title: string;
     lines: string[];
-    narration: string;
 };
 
 export const chapters: Chapter[] = [
@@ -137,8 +136,6 @@ export const chapters: Chapter[] = [
         numeral: "Chapter I",
         title: "Origin",
         lines: ["Every shinobi has a story.", "This one is written in code."],
-        narration:
-            "It started at VIT, with a laptop and too many ideas. The lesson came early: the fastest way to master a craft is to ship something with it.",
     },
     {
         id: "skills",
@@ -146,8 +143,6 @@ export const chapters: Chapter[] = [
         numeral: "Chapter II",
         title: "Training",
         lines: ["A blade is only as sharp as its training."],
-        narration:
-            "Languages first, then frameworks, then the tools that keep it all running. Every technique earned in the dojo, pinned to the board one throw at a time.",
     },
     {
         id: "clubs",
@@ -155,8 +150,6 @@ export const chapters: Chapter[] = [
         numeral: "Chapter III",
         title: "Allies",
         lines: ["No shinobi trains alone."],
-        narration:
-            "Two clans took Harshil in. In their dojos he learned to run the arena as well as fight in it.",
     },
     {
         id: "projects",
@@ -164,8 +157,6 @@ export const chapters: Chapter[] = [
         numeral: "Chapter IV",
         title: "Trials",
         lines: ["Training means nothing until it is tested."],
-        narration:
-            "Then came the missions. The biggest: Cookoff 11, a contest platform judging code live for 500+ participants. Run along the rooftops to see them all.",
     },
     {
         id: "contact",
@@ -173,7 +164,6 @@ export const chapters: Chapter[] = [
         numeral: "Epilogue",
         title: "The Next Mission",
         lines: ["The moon is up.", "The scrolls are written."],
-        narration: "The night is quiet and the next mission has not been written yet. Maybe it is yours.",
     },
 ];
 
