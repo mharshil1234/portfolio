@@ -102,8 +102,8 @@ export function OriginScene() {
                     {/* grass tufts at the edge */}
                     <path d="M1126 262 l4 -12 l3 12 M1236 250 l3 -10 l4 10 M1300 249 l2 -9 l3 9" stroke={SILHOUETTE} strokeWidth="2" fill="none" />
 
-                    {/* meditating ninja */}
-                    <path d="M1148 252 C1152 238 1206 238 1214 252 Z" />
+                    {/* meditating ninja: the lap's base runs into the cliff so it sits flush on the sloping edge */}
+                    <path d="M1146 256 C1151 239 1206 238 1215 251 L1215 262 L1146 262 Z" />
                     <path className="origin-torso" d="M1168 244 C1165 224 1170 209 1181 205 C1192 209 1196 224 1193 244 Z" />
                     <circle cx="1181" cy="195" r="9.5" />
                     <path className="origin-tail" d="M1189 192 C1200 189 1210 184 1224 186" stroke={SILHOUETTE} strokeWidth="3" fill="none" strokeLinecap="round" />
@@ -112,8 +112,8 @@ export function OriginScene() {
                     <path d="M1190 214 L1201 236" stroke={SILHOUETTE} strokeWidth="6" strokeLinecap="round" />
 
                     {/* sword laid down beside them */}
-                    <path d="M1222 249 L1290 247" stroke={SILHOUETTE} strokeWidth="3.4" strokeLinecap="round" />
-                    <path d="M1232 244 L1232 253" stroke={SILHOUETTE} strokeWidth="3" strokeLinecap="round" />
+                    <path d="M1222 248.9 L1290 247.9" stroke={SILHOUETTE} strokeWidth="3.4" strokeLinecap="round" />
+                    <path d="M1232 244.5 L1232 249" stroke={SILHOUETTE} strokeWidth="3" strokeLinecap="round" />
                 </g>
 
                 {/* drifting petals */}
