@@ -53,14 +53,20 @@ export function Navbar() {
         setHidden(direction === 1 && scroll > 400 && !open);
     });
 
-    // Track which section is centred in the viewport.
+    // Track which section is centred in the viewport; none between them (in story mode, the chapter cards
+    // and interludes), so the pill doesn't linger on a section that's long gone.
     useEffect(() => {
         const els = ["hero", ...navSections.map((s) => s.id)]
             .map((id) => document.getElementById(id))
             .filter((el): el is HTMLElement => !!el);
+        const centred = new Set<string>();
         const io = new IntersectionObserver(
             (entries) => {
-                for (const e of entries) if (e.isIntersecting) setActive(e.target.id);
+                for (const e of entries) {
+                    if (e.isIntersecting) centred.add(e.target.id);
+                    else centred.delete(e.target.id);
+                }
+                setActive([...centred].pop() ?? "");
             },
             { rootMargin: "-45% 0px -45% 0px" },
         );

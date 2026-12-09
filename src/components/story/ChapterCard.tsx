@@ -35,7 +35,8 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
                 tl.fromTo(".cc-kanji", { clipPath: "inset(0% 0% 100% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 1.4, ease: "power2.inOut" }, t)
                     .fromTo(".cc-numeral", { opacity: 0, letterSpacing: "0.8em" }, { opacity: 1, letterSpacing: "0.35em", duration: 1 }, t + 0.4)
                     .fromTo(".cc-char", { yPercent: 115, rotate: 8 }, { yPercent: 0, rotate: 0, duration: 1, stagger: 0.06, ease: "expo.out" }, t + 0.6)
-                    .fromTo(stroke, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, t + 1.1)
+                    // (the gap is a little longer than the line, so its round end cap doesn't show as a dot before it paints)
+                    .fromTo(stroke, { strokeDasharray: `${len} ${len + 12}`, strokeDashoffset: len + 12 }, { strokeDashoffset: 0, duration: 1.1, ease: "power2.inOut" }, t + 1.1)
                     .fromTo(".cc-seal", { scale: 2.6, opacity: 0, rotate: -30 }, { scale: 1, opacity: 1, rotate: 0, duration: 0.35, ease: "power4.in" }, t + 1.9)
                     // hold, then the camera pushes through the kanji: the title falls away while the brushed
                     // character rushes at the screen until one stroke fills it, and the chapter opens behind it

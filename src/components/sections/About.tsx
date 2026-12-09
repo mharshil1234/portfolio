@@ -115,8 +115,10 @@ export function About() {
                     zoom: 3.6,
                     atY: 0.56,
                     onProgress: (e, p) => {
-                        // lift the scene's fade-out mask as the ninja comes up into the frame
-                        const m = `linear-gradient(to bottom, #000 ${55 + 45 * e}%, transparent ${92 + 8 * e}%)`;
+                        // lift the scene's fade-out mask as the ninja comes up into the frame, keeping a soft fade
+                        // along the bottom of the screen so that, when the section scrolls away, the zoomed cliff
+                        // and sun glow melt into the sky instead of ending in a hard line
+                        const m = `linear-gradient(to bottom, #000 calc(${55 + 45 * e}% - ${30 * e}vh), transparent calc(${92 + 8 * e}% - ${2 * e}vh))`;
                         scene.style.maskImage = m;
                         scene.style.webkitMaskImage = m;
                         gsap.set(eyes, { opacity: gsap.utils.clamp(0, 1, (p - 0.82) / 0.1) });

@@ -316,7 +316,8 @@ export function Projects() {
 
                 {/* Outro panel */}
                 <div className="flex shrink-0 flex-col items-center justify-center gap-6 text-center md:w-[min(26rem,35vw)]">
-                    <p className="text-3xl font-black tracking-tight sm:text-4xl">More missions on GitHub.</p>
+                    {/* the shadow keeps it readable where it crosses the moon in story mode */}
+                    <p className="text-3xl font-black tracking-tight [text-shadow:0_2px_18px_rgba(0,0,0,0.85),0_0_3px_rgba(0,0,0,0.6)] sm:text-4xl">More missions on GitHub.</p>
                     <Magnetic>
                         <a
                             href={github}
