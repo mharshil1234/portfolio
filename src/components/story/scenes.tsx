@@ -61,7 +61,8 @@ function usePetals(scope: RefObject<HTMLElement | null>) {
 
 /**
  * Chapter I: a cliff edge at dusk, a ninja meditating at the brink with the sword laid down beside them.
- * The cliff rises into place and the low sun sinks behind it as the chapter scrolls by.
+ * The cliff rises into place and the low sun lowers toward it as the chapter scrolls by; About's closing
+ * push-in then sets it behind the cliff.
  */
 export function OriginScene() {
     const ref = useRef<HTMLDivElement>(null);
@@ -71,9 +72,12 @@ export function OriginScene() {
         () => {
             const mm = gsap.matchMedia();
             mm.add(MOTION_OK, () => {
-                const st = { trigger: ref.current, start: "top bottom", end: "bottom top", scrub: true };
+                // Ends as the section bottoms out, where About's closing push-in pins it and takes over the sunset
+                // (a range past that point would run on through the pin and lurch under the zoom)
+                const st = { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: true };
                 gsap.fromTo(".origin-cliff", { yPercent: 18 }, { yPercent: 0, ease: "none", scrollTrigger: st });
-                gsap.fromTo(".origin-sun", { y: -60 }, { y: 60, ease: "none", scrollTrigger: st });
+                // the sun comes down to rest just above the ridge (its disc clear of the cliff) for the push-in to set
+                gsap.fromTo(".origin-sun", { y: -160 }, { y: -72, ease: "none", scrollTrigger: st });
                 gsap.to(".origin-tail", { rotate: 7, transformOrigin: "0% 50%", duration: 0.6, ease: "sine.inOut", yoyo: true, repeat: -1, stagger: 0.2 });
                 // slow breathing
                 gsap.to(".origin-torso", { scaleY: 1.03, transformOrigin: "50% 100%", duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
@@ -93,9 +97,12 @@ export function OriginScene() {
                         <stop offset="1" stopColor="#c4161c" stopOpacity="0" />
                     </radialGradient>
                 </defs>
-                <g className="origin-sun">
-                    <circle cx="1290" cy="250" r="190" fill="url(#origin-sun-g)" />
-                    <circle cx="1290" cy="250" r="62" fill="#ff8a3d" opacity="0.35" />
+                {/* the low sun: lowered toward the ridge by the scroll, then set behind the cliff by the push-in */}
+                <g className="origin-sunset">
+                    <g className="origin-sun">
+                        <circle className="origin-sun-glow" cx="1290" cy="250" r="190" fill="url(#origin-sun-g)" />
+                        <circle cx="1290" cy="250" r="62" fill="#ff8a3d" opacity="0.35" />
+                    </g>
                 </g>
 
                 <g className="origin-cliff" fill={SILHOUETTE}>

@@ -93,8 +93,8 @@ export function About() {
 
     /**
      * Story mode, closing shot: the chapter holds while the portrait and text fade, and the camera pushes in on
-     * the meditating ninja until they sit in the middle of the screen against the setting sun; at the end of
-     * the push they open their eyes. (The same move the Contact finale makes on the tower.)
+     * the meditating ninja until they sit in the middle of the screen while the sun sets behind the cliff; at the
+     * end of the push, with the sun gone, they open their eyes. (The same move the Contact finale makes on the tower.)
      */
     useGSAP(
         () => {
@@ -106,7 +106,9 @@ export function About() {
                 const svg = sec.querySelector<SVGSVGElement>(".origin-svg");
                 const focus = sec.querySelector(".origin-focus");
                 const eyes = sec.querySelector(".origin-eyes");
-                if (!scene || !svg || !focus || !eyes) return;
+                const sunset = sec.querySelector(".origin-sunset");
+                const glow = sec.querySelector(".origin-sun-glow");
+                if (!scene || !svg || !focus || !eyes || !sunset || !glow) return;
                 const done = pushIn({
                     section: sec,
                     target: svg,
@@ -121,6 +123,12 @@ export function About() {
                         const m = `linear-gradient(to bottom, #000 calc(${55 + 45 * e}% - ${30 * e}vh), transparent calc(${92 + 8 * e}% - ${2 * e}vh))`;
                         scene.style.maskImage = m;
                         scene.style.webkitMaskImage = m;
+                        // the sun sinks behind the cliff with the camera, gone below the ridge as the eyes open;
+                        // its glow dims as it goes, leaving a faint afterglow over the edge
+                        // (on raw progress, so it goes down at a steady pace while the camera eases in)
+                        const set = gsap.utils.clamp(0, 1, (p - 0.12) / 0.76);
+                        gsap.set(sunset, { y: 140 * set });
+                        gsap.set(glow, { opacity: 1 - 0.75 * set });
                         gsap.set(eyes, { opacity: gsap.utils.clamp(0, 1, (p - 0.82) / 0.1) });
                     },
                 });
@@ -128,6 +136,7 @@ export function About() {
                     done();
                     scene.style.maskImage = scene.style.webkitMaskImage = "";
                     gsap.set(eyes, { opacity: 0 });
+                    gsap.set([sunset, glow], { clearProps: "all" });
                 };
             });
             return () => mm.revert();
