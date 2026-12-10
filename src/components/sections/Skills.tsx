@@ -3,7 +3,9 @@
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { skills } from "@/data/content";
+import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
+import { DojoScene, ThrowingNinja } from "@/components/story/scenes";
 
 const NUMERALS = ["I", "II", "III", "IV"];
 const ACCENTS = ["#fb923c", "#22d3ee", "#34d399", "#f87171"];
@@ -23,11 +25,24 @@ const TAGS = (() => {
 const tilt = (i: number) => ((i * 37) % 11) - 5;
 
 /**
+ * Where the shuriken leaves the hand: the throwing arm's angle at release (swung forward, toward the board),
+ * and its hand at that angle, in ThrowingNinja's 120×200 drawing. The arm runs from the shoulder (56, 80) to
+ * the hand (30, 46) at rest and turns about the shoulder.
+ */
+const RELEASE = 100;
+const RELEASE_HAND = (() => {
+    const a = (RELEASE * Math.PI) / 180;
+    const [x, y] = [30 - 56, 46 - 80];
+    return { x: 56 + x * Math.cos(a) - y * Math.sin(a), y: 80 + x * Math.sin(a) + y * Math.cos(a) };
+})();
+
+/**
  * Wooden training board. As you scroll, shurikens fly in from either side and
  * pin each skill tag to the wood. Scrolling back pulls them out again.
  */
 function TargetBoard() {
     const ref = useRef<HTMLDivElement>(null);
+    const story = useStoryMode();
 
     useGSAP(
         () => {
@@ -36,6 +51,32 @@ function TargetBoard() {
                 const tl = gsap.timeline({
                     scrollTrigger: { trigger: ref.current, start: "top 85%", end: "bottom 60%", scrub: 0.6, invalidateOnRefresh: true },
                 });
+                // Story mode on wide screens: a sparring ninja stands on each side and throws that side's shurikens
+                const ninjas = [".ninja-left", ".ninja-right"].map((sel) => ref.current!.querySelector<HTMLElement>(sel));
+                const throwerFor = (side: number) => {
+                    const n = ninjas[side < 0 ? 0 : 1];
+                    return story && n && n.offsetParent ? n : null;
+                };
+                /**
+                 * Offset from a tag's pin spot to the thrower's hand at release (or off-screen when no thrower), in the
+                 * shuriken's own frame: each tag is tilted (see `tilt`), so the on-screen offset is turned back by
+                 * that angle, or the far tags' shurikens would start well away from the hand.
+                 */
+                const origin = (tag: HTMLElement, side: number, i: number) => {
+                    const n = throwerFor(side);
+                    if (!n) return { x: side * window.innerWidth * 0.8, y: -window.innerHeight * 0.35 };
+                    const box = n.getBoundingClientRect();
+                    const pin = tag.getBoundingClientRect();
+                    // (the right-hand ninja is the same drawing mirrored)
+                    const hx = RELEASE_HAND.x / 120;
+                    const dx = box.left + box.width * (side < 0 ? hx : 1 - hx) - (pin.left + pin.width / 2);
+                    const dy = box.top + box.height * (RELEASE_HAND.y / 200) - pin.top;
+                    const a = (tilt(i) * Math.PI) / 180;
+                    return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
+                };
+
+                // Arms pivot at the shoulder: the bottom-right corner of the arm's own box
+                gsap.set(ref.current!.querySelectorAll(".throw-arm"), { transformOrigin: "100% 100%" });
 
                 gsap.utils.toArray<HTMLElement>(".skill-tag").forEach((tag, i) => {
                     const star = tag.querySelector(".tag-star");
@@ -43,13 +84,28 @@ function TargetBoard() {
                     const side = i % 2 === 0 ? -1 : 1;
                     const t = i * 0.12;
 
-                    // Shuriken: thrown from off-screen, spinning, lands on the pin spot
-                    tl.fromTo(
-                        star,
-                        { x: () => side * window.innerWidth * 0.8, y: () => -window.innerHeight * 0.35, rotate: 0, opacity: 1 },
-                        { x: 0, y: 0, rotate: side * 1080, duration: 0.5, ease: "power1.in" },
-                        t,
-                    )
+                    // Throwing arm: wind up, whip forward to the release angle just as the shuriken leaves the hand
+                    // (at `t`), follow through, then come back to rest
+                    const n = throwerFor(side);
+                    if (n) {
+                        const arm = n.querySelector(".throw-arm");
+                        const windUp = Math.max(0, t - 0.06);
+                        tl.fromTo(arm, { rotate: -35 }, { rotate: RELEASE, duration: Math.max(0.001, t - windUp), ease: "power2.in" }, windUp)
+                            .to(arm, { rotate: 115, duration: 0.04, ease: "power1.out" }, t)
+                            .to(arm, { rotate: 0, duration: 0.12 }, t + 0.04);
+                    }
+
+                    // Shuriken: thrown from the ninja's hand (or off-screen), spinning, lands on the pin spot.
+                    // Out of sight until its throw, so the ones still to come don't pile up in the hand (hidden up
+                    // front: a set at the very start of a scrubbed timeline isn't rendered before it starts playing).
+                    gsap.set(star, { autoAlpha: 0 });
+                    tl.set(star, { autoAlpha: 1 }, Math.max(t, 0.001)) // (past 0, so scrolling back hides the first one too)
+                        .fromTo(
+                            star,
+                            { x: () => origin(tag, side, i).x, y: () => origin(tag, side, i).y, rotate: 0 },
+                            { x: 0, y: 0, rotate: side * 1080, duration: 0.5, ease: "none" }, // full speed out of the hand
+                            t,
+                        )
                         // Tag slaps onto the board where it hits
                         .fromTo(
                             paper,
@@ -68,25 +124,35 @@ function TargetBoard() {
             });
             return () => mm.revert();
         },
-        { scope: ref },
+        { scope: ref, dependencies: [story], revertOnUpdate: true },
     );
 
     return (
-        <div ref={ref} className="mx-auto max-w-6xl px-6">
-            <div className="board relative overflow-hidden rounded-md border-[10px] border-[#24140a] px-4 py-14 sm:px-10 sm:py-16">
+        <div ref={ref} className="relative mx-auto max-w-6xl px-6">
+            {/* Sparring ninjas (story mode, wide screens): the left one faces right, the right one is mirrored */}
+            <div className="ninja-left story-only pointer-events-none absolute -left-24 bottom-8 hidden w-24 min-[1380px]:block">
+                <ThrowingNinja />
+            </div>
+            <div className="ninja-right story-only pointer-events-none absolute -right-24 bottom-8 hidden w-24 -scale-x-100 min-[1380px]:block">
+                <ThrowingNinja />
+            </div>
+            {/* Not clipped, so a shuriken is in sight all the way from the thrower's hand; only the painted targets are */}
+            <div className="board relative rounded-md border-[10px] border-[#24140a] px-4 py-14 sm:px-10 sm:py-16">
                 {/* Ink targets painted on the wood */}
-                {[
-                    "left-[6%] top-[10%] h-40 w-40 sm:h-56 sm:w-56",
-                    "right-[4%] bottom-[6%] h-48 w-48 sm:h-72 sm:w-72",
-                    "left-[44%] top-[38%] hidden h-32 w-32 md:block",
-                ].map((pos) => (
-                    <svg key={pos} viewBox="0 0 100 100" className={`pointer-events-none absolute opacity-40 ${pos}`} aria-hidden>
-                        {[48, 36, 24].map((r) => (
-                            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#120a04" strokeWidth="5" style={{ filter: "url(#ink-rough)" }} />
-                        ))}
-                        <circle cx="50" cy="50" r="10" fill="#c4161c" style={{ filter: "url(#ink-rough)" }} />
-                    </svg>
-                ))}
+                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+                    {[
+                        "left-[6%] top-[10%] h-40 w-40 sm:h-56 sm:w-56",
+                        "right-[4%] bottom-[6%] h-48 w-48 sm:h-72 sm:w-72",
+                        "left-[44%] top-[38%] hidden h-32 w-32 md:block",
+                    ].map((pos) => (
+                        <svg key={pos} viewBox="0 0 100 100" className={`pointer-events-none absolute opacity-40 ${pos}`} aria-hidden>
+                            {[48, 36, 24].map((r) => (
+                                <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#120a04" strokeWidth="5" style={{ filter: "url(#ink-rough)" }} />
+                            ))}
+                            <circle cx="50" cy="50" r="10" fill="#c4161c" style={{ filter: "url(#ink-rough)" }} />
+                        </svg>
+                    ))}
+                </div>
 
                 <ul className="relative flex flex-wrap justify-center gap-x-5 gap-y-9 sm:gap-x-7 sm:gap-y-11">
                     {TAGS.map((t, i) => (
@@ -161,6 +227,7 @@ function WeaponScroll({ group, index }: { group: (typeof skills)[number]; index:
 export function Skills() {
     return (
         <section id="skills" className="relative z-10 overflow-x-clip py-32 sm:py-40">
+            <DojoScene />
             <div className="mx-auto mb-16 max-w-7xl px-6">
                 <SectionHeader number="02" label="Arsenal" title="My arsenal." accent="#22d3ee" />
             </div>

@@ -46,13 +46,16 @@ export function Intro() {
             const svg = root.current!.querySelector("svg")!;
 
             // Initial state
+            const leapFrom = { x: 260, y: -440, rotate: 28, transformOrigin: "50% 50%" };
             gsap.set(q(".stage"), { opacity: 1 });
-            gsap.set(q(".pose-a"), { opacity: 1, x: 260, y: -440, rotate: 28, transformOrigin: "50% 50%" });
+            gsap.set(q(".pose-a"), { opacity: 1, ...leapFrom });
+            gsap.set(q(".ghost"), { ...leapFrom });
+            gsap.set(q(".cam"), { svgOrigin: `${NINJA_IMPACT.x} ${NINJA_IMPACT.y}`, scale: 1 });
             gsap.set(q(".ground"), { scaleX: 0, transformOrigin: "50% 50%" });
-            gsap.set(q(".flames"), { scale: 0, transformOrigin: "50% 100%" });
             gsap.set(q(".splat"), { scale: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".shock"), { scale: 0.2, opacity: 0, transformOrigin: "50% 50%" });
             gsap.set(q(".stamp"), { scale: 3, opacity: 0, transformOrigin: "50% 50%" });
+            gsap.set(q(".glint"), { scale: 0, transformOrigin: "50% 50%" });
             root.current!.querySelectorAll<SVGPathElement>(".crack").forEach((el) => {
                 const len = el.getTotalLength();
                 gsap.set(el, { strokeDasharray: len, strokeDashoffset: len });
@@ -70,46 +73,106 @@ export function Intro() {
             const tl = gsap.timeline({ onComplete: finish });
             tlRef.current = tl;
 
+            // ---- 1. Leap in, trailed by fading afterimages
             tl.to(q(".ground"), { scaleX: 1, duration: 0.5, ease: "power2.out" }, 0)
                 .to(q(".speed"), { opacity: 0.9, duration: 0.3 }, 0.15)
-                // Leap in
-                .to(q(".pose-a"), { x: 0, y: 0, rotate: 0, duration: 0.65, ease: "power3.out" }, 0.15)
-                // Hang time
-                .to(q(".pose-a"), { y: -16, duration: 0.28, ease: "sine.inOut" })
-                .to(q(".speed"), { opacity: 0.35, duration: 0.28 }, "<")
-                // Slash
-                .addLabel("strike")
-                .set(q(".smear"), { opacity: 1 }, "strike")
+                .to(q(".pose-a"), { x: 0, y: 0, rotate: 0, duration: 0.65, ease: "power3.out" }, 0.15);
+            q(".ghost").forEach((g, i) => {
+                tl.fromTo(g, { opacity: 0.3 - i * 0.09 }, { x: 0, y: 0, rotate: 0, duration: 0.65, ease: "power3.out" }, 0.2 + i * 0.05).to(
+                    g,
+                    { opacity: 0, duration: 0.2 },
+                    0.62 + i * 0.04,
+                );
+            });
+
+            // ---- 2. Hang time: everything slows, the camera leans in, the blade glints
+            tl.addLabel("hang", 0.8)
+                .to(q(".pose-a"), { y: -18, duration: 0.42, ease: "sine.inOut" }, "hang")
+                .to(q(".speed"), { opacity: 0.25, duration: 0.42 }, "hang")
+                .to(q(".cam"), { scale: 1.07, duration: 0.55, ease: "power1.inOut" }, "hang")
+                .to(q(".glint"), { scale: 1.2, rotate: 90, duration: 0.18, ease: "power2.out" }, "hang+=0.06")
+                .to(q(".glint"), { scale: 0, rotate: 180, duration: 0.16, ease: "power2.in" }, ">")
+                // Wind-up: the sword drawn further back before the cut
+                .to(q(".pose-a"), { y: -34, rotate: -7, duration: 0.14, ease: "power2.out" }, "hang+=0.42");
+
+            // ---- 3. The cut: one beat of the mid-swing pose while the blade's arc tears across
+            // The arc starts tearing from the raised blade a moment before the body follows through
+            tl.addLabel("strike", "hang+=0.6")
+                .set(q(".smear"), { opacity: 1 }, "strike-=0.04")
+                .fromTo(q(".smear-reveal"), { attr: { height: 0 } }, { attr: { height: 520 }, duration: 0.1, ease: "power2.in" }, "strike-=0.04")
                 .set(q(".pose-a"), { opacity: 0 }, "strike")
-                .to(q(".smear"), { opacity: 0, duration: 0.2 }, "strike+=0.05")
-                .set(q(".pose-b"), { opacity: 1 }, "strike+=0.04")
-                .set(q(".speed"), { opacity: 0 }, "strike+=0.04")
-                // Impact
-                .addLabel("impact", "strike+=0.06")
-                .fromTo(q(".flash"), { opacity: 0.9 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, "impact")
+                .set(q(".pose-swing"), { opacity: 1 }, "strike")
+                .set(q(".speed"), { opacity: 0 }, "strike")
+                .set(q(".pose-swing"), { opacity: 0 }, "strike+=0.07")
+                .set(q(".pose-b"), { opacity: 1 }, "strike+=0.07");
+
+            // ---- 4. Impact frame: the page inverts for an instant and time stops (hit-stop)
+            tl.addLabel("impact", "strike+=0.08")
+                .set(overlay, { filter: "invert(1) grayscale(1) contrast(1.6)" }, "impact")
+                .set(q(".focus"), { opacity: 1 }, "impact")
+                .set(overlay, { filter: "none" }, "impact+=0.09")
+                .addLabel("hit", "impact+=0.1");
+
+            // ---- 5. Release: shake, camera punch, cracks, sparks, dust, debris, a blazing blade, and the seal stamp
+            tl.fromTo(q(".flash"), { opacity: 0.85 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, "hit")
+                .to(q(".focus"), { opacity: 0, duration: 0.55, ease: "power2.out" }, "hit")
+                .to(q(".smear"), { opacity: 0, duration: 0.25 }, "hit")
                 .to(
                     q(".stage"),
                     {
                         keyframes: [
-                            { x: -14, y: 7 },
-                            { x: 11, y: -8 },
-                            { x: -8, y: 5 },
+                            { x: -16, y: 8 },
+                            { x: 13, y: -9 },
+                            { x: -9, y: 6 },
                             { x: 6, y: -3 },
                             { x: -3, y: 2 },
                             { x: 0, y: 0 },
                         ],
-                        duration: 0.42,
+                        duration: 0.45,
                     },
-                    "impact",
+                    "hit",
                 )
-                .to(q(".crack"), { strokeDashoffset: 0, duration: 0.45, stagger: 0.04, ease: "power2.out" }, "impact")
-                .fromTo(q(".shock"), { scale: 0.2, opacity: 0.9 }, { scale: 2.4, opacity: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, "impact")
-                .to(q(".splat"), { scale: 1, duration: 0.25, stagger: 0.015, ease: "back.out(3)" }, "impact")
-                .to(q(".flames"), { scale: 1, duration: 0.45, ease: "back.out(2)" }, "impact+=0.05")
-                .to(q(".embers"), { opacity: 1, duration: 0.3 }, "impact+=0.1")
-                .to(q(".stamp"), { scale: 1, opacity: 1, duration: 0.22, ease: "power4.in" }, "impact+=0.45")
+                .to(q(".cam"), { scale: 1.16, duration: 0.05, ease: "power2.out" }, "hit")
+                .to(q(".cam"), { scale: 1, duration: 0.7, ease: "expo.out" }, "hit+=0.05")
+                .to(q(".crack"), { strokeDashoffset: 0, duration: 0.45, stagger: 0.04, ease: "power2.out" }, "hit")
+                .fromTo(q(".shock"), { scale: 0.2, opacity: 0.9 }, { scale: 2.6, opacity: 0, duration: 0.7, ease: "power2.out", immediateRender: false }, "hit")
+                .to(q(".splat"), { scale: 1, duration: 0.25, stagger: 0.015, ease: "back.out(3)" }, "hit")
+                // The planted blade ignites white-hot and stays blazing into the hero
+                .set(q(".blade-heat"), { opacity: 1 }, "hit")
+                .to(q(".embers"), { opacity: 1, duration: 0.3 }, "hit+=0.1");
+
+            q(".spark").forEach((el, i) => {
+                const d = Number(el.getAttribute("data-d"));
+                tl.fromTo(
+                    el,
+                    { x: 0, opacity: 1, scaleX: 1.8, transformOrigin: "0% 50%" },
+                    { x: d, opacity: 0, scaleX: 0.3, duration: 0.45 + (i % 4) * 0.08, ease: "power2.out", immediateRender: false },
+                    "hit",
+                );
+            });
+            q(".dust").forEach((el, i) => {
+                const side = Number(el.getAttribute("data-side"));
+                tl.fromTo(
+                    el,
+                    { opacity: 0.32, scale: 0.2, x: 0, transformOrigin: "50% 100%" },
+                    { opacity: 0, scaleX: 2.8, scaleY: 1.5, x: side * (50 + i * 12), duration: 0.9 + i * 0.05, ease: "power2.out", immediateRender: false },
+                    "hit+=0.02",
+                );
+            });
+            q(".debris").forEach((el, i) => {
+                const dx = Number(el.getAttribute("data-dx"));
+                const h = Number(el.getAttribute("data-h"));
+                const t = 0.55 + (i % 3) * 0.1;
+                tl.set(el, { opacity: 1 }, "hit")
+                    .to(el, { x: dx, rotate: dx * 4, duration: t, ease: "none" }, "hit")
+                    .to(el, { y: -h, duration: t / 2, ease: "power2.out" }, "hit")
+                    .to(el, { y: 8, duration: t / 2, ease: "power2.in" }, `hit+=${t / 2}`)
+                    .to(el, { opacity: 0, duration: 0.3 }, `hit+=${t + 0.2}`);
+            });
+
+            tl.to(q(".stamp"), { scale: 1, opacity: 1, duration: 0.22, ease: "power4.in" }, "hit+=0.5")
                 // Paper burns away from the impact point
-                .addLabel("burn", "impact+=1.15")
+                .addLabel("burn", "hit+=1.25")
                 .call(
                     () => {
                         const pt = svg.createSVGPoint();

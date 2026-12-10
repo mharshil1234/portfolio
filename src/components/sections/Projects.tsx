@@ -2,10 +2,11 @@
 
 import { useRef } from "react";
 import { FaArrowRight, FaCheck, FaExternalLinkAlt, FaGithub, FaHourglassHalf, FaLock } from "react-icons/fa";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
+import { MiniNinja, RooftopScene } from "@/components/story/scenes";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
 
@@ -103,20 +104,61 @@ export function Projects() {
                 return tl;
             };
 
-            // Desktop: pin the section and scroll the scrolls horizontally.
+            // Desktop: pin the section and scroll the scrolls horizontally. In story mode the pin has four stages
+            // (lengths in px of scroll), with a ninja riding the missions:
+            //   1. LEAP   the missions wait while the ninja leaps from the ground up onto the first one
+            //   2. SLIDE  the missions slide sideways under it (it stays put on screen, flipping across each gap)
+            //   3. WALK   the missions have stopped; it walks on to the end of the last one
+            //   4. DROP   it jumps back down to the ground, then the section moves on
+            // Outside story mode only SLIDE remains.
             mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
                 const el = track.current!;
                 const distance = () => el.scrollWidth - window.innerWidth;
+
+                const jumper = root.current!.querySelector<HTMLElement>(".mission-jumper");
+                const body = jumper?.querySelector<HTMLElement>(".jumper-body");
+                const cards = gsap.utils.toArray<HTMLElement>(".project-card");
+                const story = () => !!jumper && !!jumper.offsetParent && cards.length > 0;
+
+                /** Horizontal reach of the leap up and the drop down. */
+                const JUMP = 300;
+                /** The jumps across the gaps between missions: take off this far before the edge, and land as far past the next. */
+                const GAP_REACH = 200;
+                /** Scroll spent on the leap and on the drop. */
+                const AIR = () => (story() ? 520 : 0);
+                /** The ninja's spot on screen while the missions slide: a little way onto the first one. */
+                const rideX = () => cards[0].offsetLeft + 110;
+                /** Where it stops walking: just short of the last mission's right edge once the missions have stopped. */
+                const walkEndX = () => {
+                    const last = cards[cards.length - 1];
+                    return last.offsetLeft + last.offsetWidth - distance() - 50;
+                };
+                const WALK = () => (story() ? Math.max(0, walkEndX() - rideX()) : 0);
+
+                // The pin can update while it is still being created (the page loaded scrolled past it), before
+                // `pin` and `placeJumper` exist: only place the ninja once everything is set up.
+                let ready = false;
+                const pin = ScrollTrigger.create({
+                    trigger: root.current,
+                    start: "top top",
+                    end: () => `+=${AIR() + distance() + WALK() + AIR()}`,
+                    pin: true,
+                    invalidateOnRefresh: true,
+                    onUpdate: () => ready && placeJumper(),
+                });
+                // SLIDE, as absolute scroll positions measured from the pin (it is refreshed first)
+                const slideStart = () => pin.start + AIR();
+                const slideEnd = () => pin.start + AIR() + distance();
 
                 const tween = gsap.to(el, {
                     x: () => -distance(),
                     ease: "none",
                     scrollTrigger: {
-                        trigger: root.current,
-                        start: "top top",
-                        end: () => `+=${distance()}`,
-                        pin: true,
-                        scrub: 1,
+                        start: slideStart,
+                        end: slideEnd,
+                        // Locked to the scroll position (Lenis already smooths it). A lagging scrub would still be
+                        // catching up sideways when the pin releases, so the last panel would scroll away unseen.
+                        scrub: true,
                         invalidateOnRefresh: true,
                     },
                 });
@@ -125,11 +167,112 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
+                // Story mode: the skyline scrolls by at two depths, in step with the missions
+                const skyline = gsap.timeline({
+                    defaults: { ease: "none" },
+                    scrollTrigger: { start: slideStart, end: slideEnd, scrub: true, invalidateOnRefresh: true },
+                })
+                    .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
+                    .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
+
+                let idle: number | undefined;
+                const placeJumper = () => {
+                    if (!jumper || !body || !story()) return;
+                    const sec = root.current!.getBoundingClientRect();
+                    // the ground: the pale line the near houses stand on (RooftopScene: a 16vh band, line a quarter
+                    // of the way down); +4 so the feet, not the bottom of the drawing, touch it
+                    const ground = sec.height - window.innerHeight * 0.12 + 4;
+                    // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
+                    const surfaces = cards.map((c) => ({
+                        l: c.querySelector(".rod-l")!.getBoundingClientRect().left - sec.left,
+                        r: c.querySelector(".rod-r")!.getBoundingClientRect().right - sec.left,
+                        y: c.getBoundingClientRect().top - sec.top,
+                    }));
+                    const air = AIR();
+                    const walk = WALK();
+                    const p = pin.scroll() - pin.start;
+                    const ride = rideX();
+                    /** A jump from (x0, y0) to (x1, y1) peaking `h` above the higher end, at t in 0..1. */
+                    const arc = (t: number, x0: number, y0: number, x1: number, y1: number, h: number) => ({
+                        x: x0 + (x1 - x0) * t,
+                        y: y0 + (y1 - y0) * t - (h + Math.abs(y1 - y0) * 0.25) * 4 * t * (1 - t),
+                    });
+
+                    let x = ride;
+                    let y = surfaces[0].y;
+                    let spin = 0;
+                    let airborne = false;
+                    if (p < air) {
+                        // 1. LEAP: a long run-up-free spring from the ground onto the first mission (which waits)
+                        const t = gsap.utils.clamp(0, 1, p / air);
+                        ({ x, y } = arc(t, ride - JUMP, ground, ride, surfaces[0].y, 110));
+                        spin = t * 360;
+                        airborne = t > 0 && t < 1;
+                    } else if (p < air + distance()) {
+                        // 2. SLIDE: fixed on screen, standing on whichever mission is underneath, flipping across gaps
+                        for (let k = 0; k < surfaces.length; k++) {
+                            const to = surfaces[k + 1];
+                            if (ride >= surfaces[k].l && ride <= surfaces[k].r) y = surfaces[k].y;
+                            if (!to) break;
+                            // a long leap centred on the gap: off well before the edge, landing as far onto the next
+                            // mission (onto the last one, shortened if needed to land before the missions stop, where
+                            // its edge ends up just behind the ninja)
+                            const lastEdge = cards[cards.length - 1].offsetLeft - distance();
+                            const reach = k + 1 === surfaces.length - 1 ? Math.min(GAP_REACH, Math.max(34, ride - lastEdge - 12)) : GAP_REACH;
+                            const a = surfaces[k].r - reach;
+                            const b = to.l + reach;
+                            if (ride >= a && ride <= b) {
+                                const t = (ride - a) / (b - a);
+                                y = arc(t, a, surfaces[k].y, b, to.y, 120).y;
+                                spin = t * 360;
+                                airborne = true;
+                                break;
+                            }
+                        }
+                    } else if (p < air + distance() + walk) {
+                        // 3. WALK: the missions have stopped; on along the last one
+                        x = ride + (p - air - distance());
+                        y = surfaces[surfaces.length - 1].y;
+                    } else {
+                        // 4. DROP: off the end and down to the ground (the missions wait)
+                        const t = gsap.utils.clamp(0, 1, (p - air - distance() - walk) / (air || 1));
+                        const from = ride + walk;
+                        ({ x, y } = arc(t, from, surfaces[surfaces.length - 1].y, from + JUMP, ground, 70));
+                        spin = t * 360;
+                        airborne = t > 0 && t < 1;
+                    }
+
+                    jumper.style.transform = `translate(calc(${x}px - 50%), ${y}px)`;
+                    body.style.transform = `rotate(${spin}deg)`;
+                    // run while the page is moving, facing the way it scrolls
+                    const ninja = body.firstElementChild as HTMLElement | null;
+                    if (ninja && Math.abs(pin.getVelocity()) > 30) {
+                        ninja.style.transform = `scaleX(${pin.direction < 0 ? -1 : 1})`;
+                        if (!airborne) {
+                            ninja.classList.add("is-running");
+                            clearTimeout(idle);
+                            idle = window.setTimeout(() => ninja.classList.remove("is-running"), 160);
+                        }
+                    }
+                    if (ninja && airborne) ninja.classList.remove("is-running");
+                };
+                // The skyline updates after the cards, so the ninja never lags them by a frame. (Not on `tween`'s
+                // onUpdate: it is the cards' containerAnimation and ScrollTrigger needs that slot.)
+                skyline.eventCallback("onUpdate", placeJumper);
+                ScrollTrigger.addEventListener("refresh", placeJumper);
+                ready = true;
+                placeJumper();
+
                 gsap.to(".projects-bar", {
                     scaleX: 1,
                     ease: "none",
-                    scrollTrigger: { trigger: root.current, start: "top top", end: () => `+=${distance()}`, scrub: true },
+                    scrollTrigger: { start: slideStart, end: slideEnd, scrub: true, invalidateOnRefresh: true },
                 });
+
+                return () => {
+                    ScrollTrigger.removeEventListener("refresh", placeJumper);
+                    clearTimeout(idle);
+                };
             });
 
             // Mobile: each scroll unrolls once as it enters.
@@ -144,7 +287,18 @@ export function Projects() {
 
     return (
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
-            <div ref={track} className="flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
+            <RooftopScene />
+            {/* Story mode: the ninja that rides the missions (positioned by the scroll timeline above) */}
+            <div className="mission-jumper story-only pointer-events-none absolute left-0 top-0 z-40 hidden md:block" aria-hidden>
+                <div className="-translate-y-full">
+                    <div className="jumper-body origin-[50%_60%]">
+                        <div className="mini-ninja">
+                            <MiniNinja width={50} />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div ref={track} className="relative flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">
                     <SectionHeader number="04" label="Missions" title="Completed missions." accent="#fbbf24" />
@@ -162,7 +316,8 @@ export function Projects() {
 
                 {/* Outro panel */}
                 <div className="flex shrink-0 flex-col items-center justify-center gap-6 text-center md:w-[min(26rem,35vw)]">
-                    <p className="text-3xl font-black tracking-tight sm:text-4xl">More missions on GitHub.</p>
+                    {/* the shadow keeps it readable where it crosses the moon in story mode */}
+                    <p className="text-3xl font-black tracking-tight [text-shadow:0_2px_18px_rgba(0,0,0,0.85),0_0_3px_rgba(0,0,0,0.6)] sm:text-4xl">More missions on GitHub.</p>
                     <Magnetic>
                         <a
                             href={github}
@@ -179,7 +334,7 @@ export function Projects() {
                 </div>
             </div>
 
-            <div className="absolute inset-x-[8vw] bottom-10 hidden h-px bg-white/10 md:block">
+            <div className="classic-only absolute inset-x-[8vw] bottom-10 hidden h-px bg-white/10 md:block">
                 <div className="projects-bar h-full origin-left scale-x-0 bg-gradient-to-r from-red-500 via-orange-400 to-amber-300" />
             </div>
         </section>

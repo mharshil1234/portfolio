@@ -115,3 +115,56 @@ export const navSections = [
     { id: "projects", label: "Projects" },
     { id: "contact", label: "Contact" },
 ] as const;
+
+/**
+ * Story mode: chapter title cards and narrator captions.
+ * `lines` play on the title card before the chapter name.
+ */
+export type Chapter = {
+    /** id of the section this chapter introduces */
+    id: (typeof navSections)[number]["id"];
+    kanji: string;
+    numeral: string;
+    title: string;
+    lines: string[];
+};
+
+export const chapters: Chapter[] = [
+    {
+        id: "about",
+        kanji: "第一章",
+        numeral: "Chapter I",
+        title: "Origin",
+        lines: ["Every shinobi has a story.", "This one is written in code."],
+    },
+    {
+        id: "skills",
+        kanji: "第二章",
+        numeral: "Chapter II",
+        title: "Training",
+        lines: ["A blade is only as sharp as its training."],
+    },
+    {
+        id: "clubs",
+        kanji: "第三章",
+        numeral: "Chapter III",
+        title: "Allies",
+        lines: ["No shinobi trains alone."],
+    },
+    {
+        id: "projects",
+        kanji: "第四章",
+        numeral: "Chapter IV",
+        title: "Battles",
+        lines: ["Training means nothing until it is tested."],
+    },
+    {
+        id: "contact",
+        kanji: "終章",
+        numeral: "Epilogue",
+        title: "The Next Mission",
+        lines: ["The moon is up.", "The scrolls are written."],
+    },
+];
+
+export const chapterFor = (id: Chapter["id"]) => chapters.find((c) => c.id === id)!;
