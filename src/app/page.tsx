@@ -10,6 +10,7 @@ import { Projects } from "@/components/sections/Projects";
 import { Contact } from "@/components/sections/Contact";
 import { Sky } from "@/components/story/Sky";
 import { ChapterCard } from "@/components/story/ChapterCard";
+import { RooftopGround } from "@/components/story/scenes";
 import { chapterFor } from "@/data/content";
 
 /** Brush dividers belong to the plain layout; in story mode chapter cards sit between sections instead. */
@@ -44,6 +45,7 @@ export default function Home() {
                 <Divider />
                 <ChapterCard chapter={chapterFor("projects")} />
                 <Projects />
+                <RooftopGround />
                 <Divider flip />
                 <ChapterCard chapter={chapterFor("contact")} />
                 <Contact />

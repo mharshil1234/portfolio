@@ -334,7 +334,7 @@ export function VillageScene() {
 }
 
 /**
- * Chapter IV: a rooftop run. Two skyline layers (castle towers far away, a continuous tiled roof up close)
+ * Chapter IV: a rooftop run. Two skyline layers (castle towers far away, a solid roof line up close)
  * that the Missions section scrolls sideways at different speeds. The section drives the motion
  * (see Projects.tsx); this only draws it.
  */
@@ -353,21 +353,30 @@ export function RooftopScene() {
                     </svg>
                 ))}
             </div>
+            {/* the near roof: a pale ridge line with solid black below it */}
             <div className="roof-near absolute bottom-0 left-0 flex h-[16vh] w-[400vw]">
                 {[0, 1, 2, 3].map((i) => (
                     <svg key={i} viewBox="0 0 1440 120" preserveAspectRatio="none" className="h-full w-[100vw] shrink-0">
-                        <path
-                            d={`M0 30 L1440 30 L1440 120 L0 120 Z ${Array.from({ length: 8 }, (_, k) => `M${k * 180 + 70} 30 L${k * 180 + 90} 14 L${k * 180 + 110} 30 Z`).join(" ")}`}
-                            fill={SILHOUETTE}
-                        />
+                        <path d="M0 30 L1440 30 L1440 120 L0 120 Z" fill={SILHOUETTE} />
                         <path d="M0 30 L1440 30" stroke="rgba(255,236,200,0.18)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                        {Array.from({ length: 24 }, (_, k) => (
-                            <path key={k} d={`M${k * 60 + 30} 34 L${k * 60 + 30} 120`} stroke="rgba(255,255,255,0.035)" strokeWidth="2" />
-                        ))}
                     </svg>
                 ))}
             </div>
         </div>
+    );
+}
+
+/**
+ * The rooftop's solid black carried on below the Missions section, so no sky shows under the ground line
+ * as the section scrolls away; it melts into the night before the next chapter card.
+ */
+export function RooftopGround() {
+    return (
+        <div
+            className="story-only pointer-events-none relative z-10 -mt-px hidden h-[70vh] md:block"
+            style={{ background: `linear-gradient(to bottom, ${SILHOUETTE} 45%, transparent)` }}
+            aria-hidden
+        />
     );
 }
 
