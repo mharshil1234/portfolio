@@ -66,16 +66,13 @@ export function useToggleStory() {
     });
 }
 
-export function StoryToggle({ className = "", onToggle }: { className?: string; onToggle?: () => void }) {
+export function StoryToggle({ className = "" }: { className?: string }) {
     const story = useStoryMode();
     const toggle = useToggleStory();
 
     return (
         <button
-            onClick={() => {
-                onToggle?.();
-                toggle();
-            }}
+            onClick={toggle}
             aria-pressed={!story}
             className={className}
             title={story ? "Show the plain portfolio, no story" : "Turn the story back on"}

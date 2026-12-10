@@ -214,12 +214,7 @@ export function Navbar() {
                         >
                             View Resume
                         </motion.a>
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }} className="mt-4">
-                            <StoryToggle
-                                onToggle={() => setOpen(false)}
-                                className="rounded-full border border-white/30 px-6 py-3 font-mono text-xs uppercase tracking-[0.2em] text-white/80"
-                            />
-                        </motion.div>
+                        {/* No story toggle here: small screens always get the plain portfolio (see lib/story) */}
                     </motion.div>
                 )}
             </AnimatePresence>
