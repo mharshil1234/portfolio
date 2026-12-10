@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useLenis } from "lenis/react";
 import { FaArrowRight } from "react-icons/fa";
 import { sendEmail } from "@/lib/actions/send-email";
@@ -64,6 +64,30 @@ export function Contact() {
 
     const story = useStoryMode();
     const lenis = useLenis();
+    /**
+     * Story mode: the epilogue tower stands at the bottom right, sized by the section's height, so on narrower
+     * screens it reaches in under the links. Keep the links clear of it: `--tower-clear` is how far the content
+     * runs past the tower's left edge, padded off the links column. (Layout sizes only, so the finale's camera
+     * transforms don't affect it.)
+     */
+    useEffect(() => {
+        const sec = section.current;
+        const tower = sec?.querySelector<SVGSVGElement>(".epi-tower");
+        const content = sec?.querySelector<HTMLElement>(".contact-content");
+        if (!sec || !tower || !content) return;
+        const measure = () => {
+            // (0 when the tower isn't shown: story off, or a small screen)
+            const width = tower.clientWidth;
+            const towerLeft = sec.clientWidth - window.innerWidth * 0.02 - width;
+            const clear = width ? Math.max(0, Math.ceil(content.offsetLeft + content.offsetWidth - towerLeft + 24)) : 0;
+            sec.style.setProperty("--tower-clear", `${clear}px`);
+        };
+        const ro = new ResizeObserver(measure);
+        ro.observe(sec);
+        ro.observe(tower);
+        return () => ro.disconnect();
+    }, [story]);
+
     /** The finale's hold, so "Send a scroll" can go back to where it began (the letter is in full view there). */
     const finaleHold = useRef<ScrollTrigger | null>(null);
 
@@ -480,7 +504,7 @@ export function Contact() {
                                 <div ref={bottomRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
                             </div>
 
-                            <Stagger className="flex flex-col justify-end">
+                            <Stagger className="flex flex-col justify-end pr-[var(--tower-clear,0px)]">
                                 <p className="reveal mb-6 text-white/60">Or find me around the internet:</p>
                                 <ul className="divide-y divide-white/10 border-y border-white/10">
                                     {socials.map((s) => (
