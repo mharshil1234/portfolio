@@ -343,11 +343,13 @@ export function RooftopScene() {
     const far = VILLAGE.map(pagoda).join(" ");
     return (
         <div className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden md:block" aria-hidden>
-            <div className="roof-far absolute bottom-[14vh] left-0 flex h-[34vh] w-[250vw] opacity-70">
+            {/* solid, so nothing behind (the rising moon) shows through; the haze of distance is in the colours.
+                Its base runs down behind the near roof (whose ridge line is 12vh up), so no sky shows between them. */}
+            <div className="roof-far absolute bottom-[10vh] left-0 flex h-[38vh] w-[250vw]">
                 {[0, 1, 2].map((i) => (
                     <svg key={i} viewBox="0 0 1440 300" preserveAspectRatio="none" className="h-full w-[84vw] shrink-0">
-                        <path d={far} fill="none" stroke="rgba(255,236,200,0.1)" strokeWidth="3" />
-                        <path d={far} fill="#0a0a12" />
+                        <path d={far} fill="none" stroke="rgba(255,236,200,0.07)" strokeWidth="3" />
+                        <path d={far} fill="#0a0d19" />
                     </svg>
                 ))}
             </div>
