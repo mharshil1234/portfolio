@@ -343,6 +343,8 @@ export function EpilogueScene() {
                 </g>
                 {/* the ninja on the ridge, facing up toward the moon (up and to the right); at the end of the finale it
                     looks back at the camera (`.epi-eyes`) */}
+                {/* where NinjaLeap lands the story's ninja; the drawn one below stands in when that isn't playing */}
+                <rect className="epi-seat" x="80" y="176" width="100" height="1" fill="none" />
                 <g className="epi-ninja">
                     <g fill={SILHOUETTE} stroke={rim} strokeWidth="1.5">
                         {/* katana strapped across the back, drawn first so the body hides it: only the wrapped hilt (over

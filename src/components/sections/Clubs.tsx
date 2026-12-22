@@ -11,6 +11,7 @@ import { Magnetic } from "@/components/ui/motion";
 import { SectionHeader } from "@/components/ui/ninja";
 import { GitGraph, graphX } from "@/components/story/GitGraph";
 import { createFlightSky, type Rail } from "@/components/story/flightSky";
+import { stops } from "@/components/ninja/stops";
 import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
 import { ToriiGate } from "@/components/story/scenes";
 import { rand } from "@/components/story/stage";
@@ -312,6 +313,13 @@ function JourneyFlight() {
                     ninjaCtx.setTransform(1, 0, 0, 1, 0, 0);
                     ninjaCtx.clearRect(0, 0, ninjaCanvas.width, ninjaCanvas.height);
                     ninjaCtx.setTransform(ratio, 0, 0, ratio, ninjaCanvas.width / 2, ninjaCanvas.height / 2);
+                    // (before the timeline starts its opening values aren't on `nj` yet)
+                    const waiting = tl.progress() === 0;
+                    Object.assign(
+                        stops.path,
+                        waiting ? { x: -W() * 0.3, y: cliffTop() + H() * 0.2, size: size(), yaw: 58 } : { x: nj.x, y: nj.y, size: nj.size, yaw: nj.yaw % 360 },
+                    );
+                    if (stops.path.away) return;
                     drawNinja(
                         ninjaCtx,
                         {

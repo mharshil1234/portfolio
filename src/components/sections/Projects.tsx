@@ -6,6 +6,7 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
+import { stops } from "@/components/ninja/stops";
 import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
 import { RooftopScene } from "@/components/story/scenes";
 import { beginFrame, whileOnScreen } from "@/components/story/stage";
@@ -278,7 +279,9 @@ export function Projects() {
                           nj.run += (want.run - nj.run) * 0.25;
                           nj.leap += (want.leap - nj.leap) * 0.3;
                           nj.yaw += (want.yaw - nj.yaw) * 0.15;
-                          drawNinja(beginFrame(jumper).ctx, nj, time);
+                          const { ctx } = beginFrame(jumper);
+                          Object.assign(stops.missions, { x: nj.x, y: nj.y, size: nj.size, yaw: nj.yaw });
+                          if (!stops.missions.away) drawNinja(ctx, nj, time);
                       })
                     : () => {};
                 // The skyline updates after the cards, so the ninja never lags them by a frame. (Not on `tween`'s

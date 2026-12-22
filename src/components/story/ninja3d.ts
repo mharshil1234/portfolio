@@ -100,6 +100,8 @@ export type NinjaState = {
     flip?: number;
     /** The throwing arm, in degrees from hanging down: 90 straight ahead, 180 up, more is behind. */
     arm?: number;
+    /** How far `arm` takes over from the pose, 0 to 1 (1 if left out). */
+    armMix?: number;
     kneel?: number;
     sit?: number;
     /** Eyes open and glowing, 0 to 1. */
@@ -192,7 +194,7 @@ function running(stride: number): Pose {
 
 /**
  * Draws the ninja; `time` (seconds) keeps the headband and its breathing alive while the scroll rests.
- * Returns where the sword's guard and tip ended up, if it holds one.
+ * Returns where its throwing hand and elbow ended up, and the sword's guard and tip if it holds one.
  */
 export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: number, look: NinjaLook = PALE) {
     const { cloth: CLOTH, wrap: WRAP, dark: DARK, red: RED } = look;
@@ -205,9 +207,10 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
     }
     if (s.arm !== undefined) {
         const a = s.arm * RAD;
-        pose.armR = unit([-0.12, -Math.cos(a), Math.sin(a)]);
+        const mix = s.armMix ?? 1;
+        pose.armR = unit(lerp(pose.armR, [-0.12, -Math.cos(a), Math.sin(a)], mix));
         const b = a + (s.arm > 120 ? 0.7 : 0.1); // the elbow folds as it winds up
-        pose.foreR = unit([-0.05, -Math.cos(b), Math.sin(b)]);
+        pose.foreR = unit(lerp(pose.foreR, [-0.05, -Math.cos(b), Math.sin(b)], mix));
     }
 
     if (s.kneel) for (const b of BONES) pose[b] = unit(lerp(pose[b], KNEEL[b], s.kneel));
@@ -433,5 +436,5 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
     }
 
     parts.sort((a, b) => a.z - b.z).forEach((p) => p.draw());
-    return blade;
+    return { blade, elbow: see(turn(armR[1]), 0), hand: see(turn(armR[2]), 0) };
 }

@@ -4,17 +4,16 @@ import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import type { Chapter } from "@/data/content";
 import { Hanko } from "@/components/ui/ninja";
-import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
 import { ToriiGate } from "@/components/story/scenes";
-import { beginFrame, rand, whileOnScreen } from "@/components/story/stage";
+import { rand } from "@/components/story/stage";
 
 /**
  * Full-screen chapter title that holds the screen while you scroll through it, in 3D: the narrator's lines come
  * out of the depths and pass the camera while a torii gate rises from the distance, with the ninja flying ahead
  * of us through it. The chapter's name assembles in the gateway; then the camera follows the ninja through, the
- * letters scattering past, and the chapter opens on the other side. (`ninja={false}`: something else flies it.)
+ * letters scattering past, and the chapter opens on the other side. (NinjaLeap flies the ninja.)
  */
-export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja?: boolean }) {
+export function ChapterCard({ chapter }: { chapter: Chapter }) {
     const ref = useRef<HTMLDivElement>(null);
     const n = chapter.lines.length;
 
@@ -23,12 +22,10 @@ export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
                 const el = ref.current!;
-                const canvas = el.querySelector<HTMLCanvasElement>(".ch-ninja")!;
                 const stroke = el.querySelector<SVGPathElement>(".cc-brush")!;
                 const len = stroke.getTotalLength();
                 const H = () => window.innerHeight;
                 const W = () => window.innerWidth;
-                const nj = { ...ninjaAtRest(), yaw: 180, pitch: 64, ground: 0, fly: 1, wind: 1, alpha: 0 };
 
                 const tl = gsap.timeline({
                     defaults: { ease: "none" },
@@ -42,15 +39,9 @@ export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja
                 });
 
                 const t = n * 1.6 + 0.2;
-                // the gate, and the ninja: over our shoulder, down the middle and through it
+                // the gate, for the ninja to fly ahead through
                 tl.fromTo(".ch-gate", { z: -7000, opacity: 0 }, { z: 0, duration: t + 0.7, ease: "sine.inOut" }, 0)
-                    .to(".ch-gate", { opacity: 1, duration: 0.8 }, 0.1)
-                    .to(nj, { alpha: 1, duration: 0.15 }, 0.25)
-                    .fromTo(nj, { x: () => -W() * 0.42, bank: -34 }, { x: () => W() * 0.14, bank: 26, duration: t * 0.5, ease: "sine.inOut" }, 0.2)
-                    .to(nj, { x: 0, bank: 0, duration: t * 0.5, ease: "sine.inOut" }, 0.2 + t * 0.5)
-                    .fromTo(nj, { y: () => H() * 0.62, size: () => H() * 0.62 }, { y: () => H() * 0.2, size: () => H() * 0.03, duration: t, ease: "power2.out" }, 0.2)
-                    .fromTo(nj, { spin: 0 }, { spin: 360, duration: t * 0.45, ease: "power1.inOut" }, 0.2 + t * 0.4)
-                    .to(nj, { alpha: 0, duration: 0.25 }, t);
+                    .to(".ch-gate", { opacity: 1, duration: 0.8 }, 0.1);
 
                 // the name, letter by letter out of the gateway
                 tl.fromTo(".cc-numeral", { opacity: 0, letterSpacing: "0.9em" }, { opacity: 1, letterSpacing: "0.35em", duration: 0.8 }, t + 0.2)
@@ -84,25 +75,15 @@ export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja
                     )
                     .to(".ch-gate", { z: 590, duration: 1.15, ease: "power2.in" }, P + 0.05)
                     .to(".ch-gate", { opacity: 0, duration: 0.2 }, P + 1);
-
-                if (!ninja) return;
-                const stop = whileOnScreen(el, (time) => {
-                    if (nj.alpha <= 0.01 && !canvas.dataset.drawn) return;
-                    const { ctx } = beginFrame(canvas);
-                    canvas.style.opacity = String(nj.alpha);
-                    canvas.dataset.drawn = nj.alpha > 0.01 ? "1" : "";
-                    if (nj.alpha > 0.01) drawNinja(ctx, nj, time);
-                });
-                return stop;
             });
             return () => mm.revert();
         },
-        { scope: ref, dependencies: [ninja] },
+        { scope: ref },
     );
 
     const words = chapter.title.split(" ");
     return (
-        <div ref={ref} className="story-only relative z-10 -mb-[30svh] motion-reduce:mb-0" style={{ height: `${160 + n * 45}svh` }} aria-label={`${chapter.numeral}: ${chapter.title}`} role="group">
+        <div ref={ref} data-chapter={chapter.id} className="story-only relative z-10 -mb-[30svh] motion-reduce:mb-0" style={{ height: `${160 + n * 45}svh` }} aria-label={`${chapter.numeral}: ${chapter.title}`} role="group">
             <div className="sticky top-0 h-[100svh] overflow-hidden" style={{ perspective: 900 }}>
                 <div className="absolute inset-0 [transform-style:preserve-3d]">
                     <div className="ch-gate absolute left-1/2 top-[57%] w-[min(94vw,150vh)] -translate-x-1/2 -translate-y-1/2" aria-hidden>
@@ -159,7 +140,6 @@ export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja
                         </div>
                     </div>
                 </div>
-                <canvas className="ch-ninja pointer-events-none absolute inset-0 h-full w-full opacity-0" aria-hidden />
             </div>
         </div>
     );

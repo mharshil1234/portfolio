@@ -36,10 +36,10 @@ export default function Home() {
             <main className="relative z-10">
                 <Hero />
                 <NinjaLeap />
-                <ChapterCard chapter={chapterFor("about")} ninja={false} />
+                <ChapterCard chapter={chapterFor("about")} />
                 <About />
                 <Divider />
-                <ChapterCard chapter={chapterFor("skills")} ninja={false} />
+                <ChapterCard chapter={chapterFor("skills")} />
                 <Skills />
                 <Divider flip />
                 <ChapterCard chapter={chapterFor("clubs")} />

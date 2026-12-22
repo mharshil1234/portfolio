@@ -11,6 +11,7 @@ import { CAMERA_EASE } from "@/lib/camera";
 import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
+import { stops } from "@/components/ninja/stops";
 import { EpilogueScene, KunaiShape } from "@/components/story/scenes";
 
 const EMPTY = { name: "", email: "", message: "" };
@@ -230,13 +231,15 @@ export function Contact() {
         const q = <T extends Element>(sel: string, root: ParentNode = k) => root.querySelector<T>(sel)!;
         const streak = q<HTMLElement>(".k-streak");
         const arm = section.current!.querySelector<SVGGElement>(".epi-arm");
-        const held = section.current!.querySelector<SVGGElement>(".epi-held");
-        const hand = section.current!.querySelector<SVGCircleElement>(".epi-hand");
+        // the 3D ninja's hand when it plays the part (its arm follows the drawn one's), else the drawn one's
+        const { playing: real, here } = stops.tower;
+        const held = real ? document.querySelector(".ninja-held") : section.current!.querySelector(".epi-held");
+        const hand = real ? document.querySelector(".ninja-hand") : section.current!.querySelector(".epi-hand");
         const centre = (el: Element) => {
             const r = el.getBoundingClientRect();
             return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
         };
-        const handNow = hand && centre(hand);
+        const handNow = hand && (!real || here) ? centre(hand) : null;
         const ninjaInView = !!handNow && handNow.w > 0 && handNow.y > 40 && handNow.y < window.innerHeight - 20 && handNow.x < window.innerWidth;
         const rod = topRod.current!.getBoundingClientRect();
         const start = { x: rod.left + rod.width / 2, y: rod.top + 6 };

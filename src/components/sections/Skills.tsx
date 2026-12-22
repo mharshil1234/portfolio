@@ -6,7 +6,7 @@ import { skills } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
-import { sparring, THROWER } from "@/components/ninja/sparring";
+import { stops, THROWER } from "@/components/ninja/stops";
 import { DojoScene } from "@/components/story/scenes";
 import { beginFrame, whileOnScreen } from "@/components/story/stage";
 
@@ -87,14 +87,14 @@ function TargetBoard() {
 
                 // The two throwers, drawn in 3D; the timeline moves their arms
                 const throwers = [-1, 1].map((side) => ({ ...ninjaAtRest(), size: NINJA_SIZE, yaw: -side * THROWER.yaw, arm: 12 }));
-                const stops = ninjas.map((canvas, i) =>
+                const stopDrawing = ninjas.map((canvas, i) =>
                     canvas && story
                         ? whileOnScreen(canvas, (time) => {
                               if (!canvas.clientWidth) return;
                               const f = beginFrame(canvas);
                               if (i === 0) {
-                                  sparring.arm = throwers[0].arm;
-                                  if (sparring.away) return;
+                                  stops.training.arm = throwers[0].arm;
+                                  if (stops.training.away) return;
                               }
                               drawNinja(f.ctx, { ...throwers[i], y: f.h / 2 - NINJA_GROUND }, time + i);
                           })
@@ -152,7 +152,7 @@ function TargetBoard() {
                             t + 0.5,
                         );
                 });
-                return () => stops.forEach((stop) => stop());
+                return () => stopDrawing.forEach((stop) => stop());
             });
             return () => mm.revert();
         },

@@ -378,7 +378,7 @@ export function createScene(look: SceneLook) {
                     ctx.ellipse(o.x, o.y, r * o.k, r * o.k * Math.max(0.05, Math.abs(se)), 0, 0, Math.PI * 2);
                     ctx.fill();
                     ctx.globalAlpha = 1;
-                    const blade = drawNinja(ctx, { ...s.ninja, x: n.x, y: n.y, size: n.k, yaw: s.ninja.yaw - cam.az, tilt: cam.el }, time, look.ninja);
+                    const { blade } = drawNinja(ctx, { ...s.ninja, x: n.x, y: n.y, size: n.k, yaw: s.ninja.yaw - cam.az, tilt: cam.el }, time, look.ninja);
                     // the arc the blade tears through the air
                     if (blade && s.trail > 0.01) past.push({ a: blade.guard, b: blade.tip, t: time });
                     while (past.length && time - past[0].t > 0.16) past.shift();
