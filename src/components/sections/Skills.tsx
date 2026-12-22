@@ -1,12 +1,12 @@
 "use client";
 
 import { useRef } from "react";
-import { gsap, useGSAP } from "@/lib/gsap";
+import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { skills } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
-import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
-import { stops, THROWER } from "@/components/ninja/stops";
+import { drawNinja, ninjaAtRest, type NinjaState } from "@/components/story/ninja3d";
+import { PERCH, stops, THROWER } from "@/components/ninja/stops";
 import { DojoScene } from "@/components/story/scenes";
 import { beginFrame, whileOnScreen } from "@/components/story/stage";
 
@@ -30,12 +30,11 @@ const tilt = (i: number) => ((i * 37) % 11) - 5;
 /** The sparring ninjas: how big they are drawn (pixels per unit), and how far above the bottom of their canvas they stand. */
 const NINJA_SIZE = THROWER.size;
 const NINJA_GROUND = THROWER.ground;
-/** The throwing arm's angle as the shuriken leaves it, and the hand then, in pixels from the ground under the ninja. */
+/** The throwing arm's angle as the shuriken leaves it. */
 const RELEASE = 95;
-const RELEASE_HAND = [
-    { x: 38, y: 136 }, // the left one, throwing right
-    { x: -58, y: 136 },
-];
+/** Where the hand of a ninja standing like `pose` is at that moment, in pixels from the ground under it. */
+const releaseHand = (pose: Partial<NinjaState>) =>
+    drawNinja(document.createElement("canvas").getContext("2d")!, { ...ninjaAtRest(), ...pose, x: 0, y: 0, arm: RELEASE }, 0).hand;
 
 /** Where an element sits inside `root`, from the layout alone: any 3D tilt on the way is ignored. */
 function layoutPos(el: HTMLElement, root: HTMLElement) {
@@ -50,6 +49,8 @@ function layoutPos(el: HTMLElement, root: HTMLElement) {
 /**
  * Wooden training board. As you scroll, shurikens fly in from either side and
  * pin each skill tag to the wood. Scrolling back pulls them out again.
+ * In story mode the board waits on screen while the ninjas throw them: one on each side, or, where there is no room
+ * beside it, the story's own ninja on top of it (drawn by NinjaLeap).
  */
 function TargetBoard() {
     const ref = useRef<HTMLDivElement>(null);
@@ -58,29 +59,60 @@ function TargetBoard() {
     useGSAP(
         () => {
             const mm = gsap.matchMedia();
-            mm.add("(prefers-reduced-motion: no-preference)", () => {
+            mm.add({ motion: "(prefers-reduced-motion: no-preference)", wide: "(min-width: 768px)", roomy: "(min-width: 1380px)" }, (context) => {
+                const { motion, wide, roomy } = context.conditions as Record<string, boolean>;
+                if (!motion) return;
+                const training = story && wide;
+                const perched = training && !roomy;
+
+                // The wait: the board sticks with its foot near the bottom of the screen, its holder taller by the wait
+                const hold = ref.current!;
+                const stick = hold.querySelector<HTMLElement>(".board-stick")!;
+                const vh = () => window.innerHeight;
+                const foot = perched ? 0.97 : 0.94;
+                const stickTop = () => (perched ? Math.max(vh() * foot - stick.offsetHeight, vh() * 0.2) : vh() * foot - stick.offsetHeight);
+                const fit = () => {
+                    stick.style.position = "sticky";
+                    stick.style.top = `${stickTop()}px`;
+                    hold.style.height = `${stick.offsetHeight + vh() * (perched ? 0.75 : 0.6)}px`;
+                };
+                if (training) {
+                    fit();
+                    ScrollTrigger.addEventListener("refreshInit", fit);
+                }
+
                 const tl = gsap.timeline({
-                    scrollTrigger: { trigger: ref.current, start: "top 85%", end: "bottom 60%", scrub: 0.6, invalidateOnRefresh: true },
+                    scrollTrigger: {
+                        trigger: hold,
+                        // from when the ninjas have both feet on the ground until just before the story's one leaves
+                        start: () => (training ? `top ${stickTop() + vh() * 0.01}px` : "top 85%"),
+                        end: () => (training ? `bottom ${perched ? stickTop() + stick.offsetHeight : vh() * 0.68}px` : "bottom 60%"),
+                        scrub: training ? 0.2 : 0.6,
+                        invalidateOnRefresh: true,
+                    },
                 });
-                // Story mode on wide screens: a sparring ninja stands on each side and throws that side's shurikens
                 const ninjas = [".ninja-left", ".ninja-right"].map((sel) => ref.current!.querySelector<HTMLCanvasElement>(sel));
                 const throwerFor = (side: number) => {
                     const n = ninjas[side < 0 ? 0 : 1];
-                    return story && n && n.offsetParent ? n : null;
+                    return training && roomy ? n : null;
                 };
+                const hands = training ? [-1, 1].map((side) => releaseHand(perched ? PERCH : { size: NINJA_SIZE, yaw: -side * THROWER.yaw })) : [];
                 /**
                  * Offset from a tag's pin spot to the thrower's hand at release (or off-screen when no thrower), in the
                  * shuriken's own frame: each tag is tilted (see `tilt`), so the on-screen offset is turned back by
                  * that angle, or the far tags' shurikens would start well away from the hand.
                  */
                 const origin = (tag: HTMLElement, side: number, i: number) => {
+                    if (!training) return { x: side * window.innerWidth * 0.8, y: -window.innerHeight * 0.35 };
                     const n = throwerFor(side);
-                    if (!n) return { x: side * window.innerWidth * 0.8, y: -window.innerHeight * 0.35 };
-                    const hand = RELEASE_HAND[side < 0 ? 0 : 1];
-                    const from = layoutPos(n, ref.current!);
-                    const pin = layoutPos(tag, ref.current!);
-                    const dx = from.x + n.offsetWidth / 2 + hand.x - (pin.x + tag.offsetWidth / 2);
-                    const dy = from.y + n.offsetHeight - NINJA_GROUND - hand.y - pin.y;
+                    const hand = hands[side < 0 ? 0 : 1];
+                    const board = hold.querySelector<HTMLElement>(".board")!;
+                    const from = layoutPos(n ?? board, hold);
+                    // the ground under whoever throws it
+                    const ground = n ? { x: from.x + n.offsetWidth / 2, y: from.y + n.offsetHeight - NINJA_GROUND } : { x: from.x + board.offsetWidth - PERCH.inset, y: from.y + 3 };
+                    const pin = layoutPos(tag, hold);
+                    const dx = ground.x + hand.x - (pin.x + tag.offsetWidth / 2);
+                    const dy = ground.y + hand.y - pin.y;
                     const a = (tilt(i) * Math.PI) / 180;
                     return { x: dx * Math.cos(a) + dy * Math.sin(a), y: -dx * Math.sin(a) + dy * Math.cos(a) };
                 };
@@ -88,7 +120,7 @@ function TargetBoard() {
                 // The two throwers, drawn in 3D; the timeline moves their arms
                 const throwers = [-1, 1].map((side) => ({ ...ninjaAtRest(), size: NINJA_SIZE, yaw: -side * THROWER.yaw, arm: 12 }));
                 const stopDrawing = ninjas.map((canvas, i) =>
-                    canvas && story
+                    canvas && training && roomy
                         ? whileOnScreen(canvas, (time) => {
                               if (!canvas.clientWidth) return;
                               const f = beginFrame(canvas);
@@ -114,6 +146,11 @@ function TargetBoard() {
                     const side = i % 2 === 0 ? -1 : 1;
                     const t = i * 0.12;
 
+                    if (perched) {
+                        // one ninja for all of them: whip, and straight back up for the next
+                        tl.fromTo(stops.training, { arm: 215 }, { arm: RELEASE, duration: Math.max(0.001, Math.min(t, 0.05)), ease: "power2.in", immediateRender: false }, Math.max(0, t - 0.05))
+                            .to(stops.training, { arm: i + 1 < TAGS.length ? 215 : 12, duration: 0.065, ease: "sine.inOut" }, t + 0.004);
+                    }
                     // Throwing arm: wind up, whip forward to the release angle just as the shuriken leaves the hand
                     // (at `t`), follow through, then come back to rest
                     if (throwerFor(side)) {
@@ -152,7 +189,12 @@ function TargetBoard() {
                             t + 0.5,
                         );
                 });
-                return () => stopDrawing.forEach((stop) => stop());
+                return () => {
+                    stopDrawing.forEach((stop) => stop());
+                    ScrollTrigger.removeEventListener("refreshInit", fit);
+                    stick.style.position = stick.style.top = hold.style.height = "";
+                    stops.training.arm = 12;
+                };
             });
             return () => mm.revert();
         },
@@ -160,7 +202,9 @@ function TargetBoard() {
     );
 
     return (
-        <div ref={ref} className="relative mx-auto max-w-6xl px-6">
+        <>
+        <div ref={ref} className="board-hold relative mx-auto max-w-6xl px-6">
+            <div className="board-stick">
             <div className="board-3d relative">
             {/* Sparring ninjas (story mode, wide screens) */}
             {["ninja-left -left-[158px]", "ninja-right -right-[158px]"].map((c) => (
@@ -203,8 +247,10 @@ function TargetBoard() {
                 </ul>
             </div>
             </div>
-            <p className="mt-8 text-center font-mono text-xs uppercase tracking-[0.3em] text-white/35">Training ground</p>
+            </div>
         </div>
+        <p className="mt-8 text-center font-mono text-xs uppercase tracking-[0.3em] text-white/35">Training ground</p>
+        </>
     );
 }
 

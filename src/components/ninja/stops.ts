@@ -18,3 +18,7 @@ export const stops = {
 
 /** The left training ninja. `ground`: pixels from the ground under it to the bottom of its canvas. */
 export const THROWER = { size: 92, yaw: 66, ground: 10 };
+/** On narrower screens it trains alone, crouched on the board's top edge, `inset` pixels in from the right. */
+export const PERCH = { size: 84, yaw: -58, crouch: 0.9, inset: 110 };
+/** The board waits on screen while they throw; the ninja leaves once the end of that wait is this far up the screen. */
+export const LEAVES_AT = { beside: 0.5, perched: 0.9 };

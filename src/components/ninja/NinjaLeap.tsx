@@ -9,7 +9,7 @@ import { drawNinja, ninjaAtRest, PALE, type NinjaLook, type NinjaState } from "@
 import { beginFrame } from "@/components/story/stage";
 import { heroView } from "./HeroNinja";
 import { finalFrame, stance } from "./ninjaScene";
-import { stops, THROWER } from "./stops";
+import { LEAVES_AT, PERCH, stops, THROWER } from "./stops";
 
 const { clamp, interpolate } = gsap.utils;
 
@@ -89,6 +89,7 @@ export function NinjaLeap() {
                 const wrap = about?.closest(".about-wrap");
                 const thrower = skills?.querySelector<HTMLElement>(".ninja-left");
                 const board = skills?.querySelector(".board");
+                const hold = skills?.querySelector(".board-hold");
                 const journey = document.querySelector(".journey");
                 const missionsSection = document.getElementById("projects");
                 const cards = ["clubs", "projects", "contact"].map((id) => document.querySelector(`[data-chapter="${id}"]`)!);
@@ -97,7 +98,7 @@ export function NinjaLeap() {
                 const watcher = tower?.querySelector<SVGGElement>(".epi-ninja");
                 const towerArm = tower?.querySelector<SVGGElement>(".epi-arm");
                 const towerEyes = tower?.querySelector<SVGGElement>(".epi-eyes");
-                if (!hero || !about || !seat || !sitter || !wrap || !thrower || !board) return;
+                if (!hero || !about || !seat || !sitter || !wrap || !thrower || !board || !hold) return;
                 if (!journey || !missionsSection || !cards.every(Boolean) || !tower || !ridge || !watcher || !towerArm || !towerEyes) return;
                 // this ninja plays the whole story, so the flat ones on the cliff and the tower stay out of it
                 sitter.style.display = "none";
@@ -253,11 +254,13 @@ export function NinjaLeap() {
                             const perch = !thrower.offsetParent; // no room for the training ninjas beside the board
                             const r = (perch ? board : thrower).getBoundingClientRect();
                             const at = perch
-                                ? { x: r.right - 110 - W / 2, y: r.top + 3 - H / 2, size: 84 }
+                                ? { x: r.right - PERCH.inset - W / 2, y: r.top + 3 - H / 2, size: PERCH.size }
                                 : { x: r.left + r.width / 2 - W / 2, y: r.bottom - THROWER.ground - H / 2, size: THROWER.size };
                             const g = at.y / H + 0.5;
-                            const c0 = toJourney + g - (perch ? 0.26 : 0.42);
-                            const pose = perch ? { yaw: -58, crouch: 0.9 } : { yaw: THROWER.yaw, arm: stops.training.arm };
+                            // the board waits on screen while they throw: leave once that is over and it is moving again
+                            const c0 = toJourney + hold.getBoundingClientRect().bottom / H - (perch ? LEAVES_AT.perched : LEAVES_AT.beside);
+                            const { arm } = stops.training;
+                            const pose = perch ? { yaw: PERCH.yaw, crouch: PERCH.crouch, arm } : { yaw: THROWER.yaw, arm };
                             if (toJourney > c0 - GATHER) leave(toJourney, c0, 2, at, { ...pose, hop: true }, 1);
                             else {
                                 const g0 = perch ? 1.1 : 1.65;
