@@ -6,9 +6,8 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { profile } from "@/data/content";
 import { useIntroDone } from "@/lib/intro";
 import { useStoryMode } from "@/lib/story";
-import { CAMERA_EASE } from "@/lib/camera";
-import { Magnetic, RevealHeading } from "@/components/ui/motion";
-import { HeroNinja, heroView } from "@/components/ninja/HeroNinja";
+import { RevealHeading } from "@/components/ui/motion";
+import { HeroNinja } from "@/components/ninja/HeroNinja";
 
 export function Hero() {
     const root = useRef<HTMLElement>(null);
@@ -37,59 +36,12 @@ export function Hero() {
                     scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
                 });
                 tl.to(".hero-content", { yPercent: -30, z: -700, rotationX: 48, transformPerspective: 1000, transformOrigin: "50% 100%", opacity: 0, ease: "none", duration: 1 }, 0);
-                if (!story) {
-                    // the ninja sinks and grows
-                    tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
-                    return;
-                }
-                // Story mode, the opening shot in reverse of the finale: the camera pulls back and rises, so the
-                // kneeling ninja shrinks to a speck on the horizon (where Chapter I finds them meditating). The
-                // blade stays white-hot through the pull-back and only cools to steel as the next chapter arrives.
-                tl.fromTo(heroView, { pull: 0 }, { pull: 1, ease: CAMERA_EASE, duration: 1 }, 0)
-                    .to(".hero-ninja", { opacity: 0, ease: "power2.in", duration: 0.35 }, 0.65)
-                    .fromTo(heroView, { heat: 1 }, { heat: 0, ease: "power1.in", duration: 0.3, immediateRender: false }, 0.55);
-                return () => Object.assign(heroView, { pull: 0, heat: 1 });
+                // the ninja sinks and grows (in story mode it leaps off instead: see NinjaLeap)
+                if (!story) tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
             });
             return () => mm.revert();
         },
         { scope: root, dependencies: [story], revertOnUpdate: true },
-    );
-
-    // The name leans toward the pointer in 3D, and the camera swings a little round the ninja
-    useGSAP(
-        () => {
-            if (!introDone) return;
-            const mm = gsap.matchMedia();
-            mm.add("(hover: hover) and (prefers-reduced-motion: no-preference)", () => {
-                const el = root.current!;
-                gsap.set(".hero-tilt", { transformPerspective: 1100, transformOrigin: "30% 60%" });
-                const ry = gsap.quickTo(".hero-tilt", "rotationY", { duration: 1, ease: "power3.out" });
-                const rx = gsap.quickTo(".hero-tilt", "rotationX", { duration: 1, ease: "power3.out" });
-                const lx = gsap.quickTo(heroView, "leanX", { duration: 1.2, ease: "power3.out" });
-                const ly = gsap.quickTo(heroView, "leanY", { duration: 1.2, ease: "power3.out" });
-                const move = (e: PointerEvent) => {
-                    const px = e.clientX / window.innerWidth - 0.5;
-                    ry(px * 16);
-                    rx(-(e.clientY / window.innerHeight - 0.5) * 10);
-                    lx(px);
-                    ly(e.clientY / window.innerHeight - 0.5);
-                };
-                const leave = () => {
-                    ry(0);
-                    rx(0);
-                    lx(0);
-                    ly(0);
-                };
-                el.addEventListener("pointermove", move);
-                el.addEventListener("pointerleave", leave);
-                return () => {
-                    el.removeEventListener("pointermove", move);
-                    el.removeEventListener("pointerleave", leave);
-                };
-            });
-            return () => mm.revert();
-        },
-        { scope: root, dependencies: [introDone], revertOnUpdate: true },
     );
 
     const goTo = (id: string) => {
@@ -105,7 +57,6 @@ export function Hero() {
             </div>
 
             <div className="hero-content pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-24 sm:pb-28">
-                <div className="hero-tilt">
                 <p className="hero-fade mb-3 font-mono text-sm uppercase tracking-[0.3em] text-white/60">
                     {profile.role}
                 </p>
@@ -128,34 +79,27 @@ export function Hero() {
                 <div className="mt-8 flex flex-col items-start gap-6">
                     <p className="hero-fade max-w-md text-base leading-relaxed text-white/70 sm:text-lg">{profile.tagline}</p>
                     <div className="hero-fade pointer-events-auto flex flex-wrap gap-3">
-                        <Magnetic>
-                            <button
-                                onClick={() => goTo("projects")}
-                                className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
-                            >
-                                See my work
-                            </button>
-                        </Magnetic>
-                        <Magnetic>
-                            <button
-                                onClick={() => goTo("contact")}
-                                className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/10"
-                            >
-                                Say hello
-                            </button>
-                        </Magnetic>
-                        <Magnetic>
-                            <a
-                                href={profile.resume}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-block rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
-                            >
-                                Resume
-                            </a>
-                        </Magnetic>
+                        <button
+                            onClick={() => goTo("projects")}
+                            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
+                        >
+                            See my work
+                        </button>
+                        <button
+                            onClick={() => goTo("contact")}
+                            className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/10"
+                        >
+                            Say hello
+                        </button>
+                        <a
+                            href={profile.resume}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
+                        >
+                            Resume
+                        </a>
                     </div>
-                </div>
                 </div>
             </div>
         </section>

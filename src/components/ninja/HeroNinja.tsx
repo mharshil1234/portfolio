@@ -6,8 +6,8 @@ import { PALE } from "@/components/story/ninja3d";
 import { beginFrame, whileOnScreen } from "@/components/story/stage";
 import { createScene, finalFrame } from "./ninjaScene";
 
-/** What the hero does to its ninja: how far the camera has pulled back (0 to 1), the blade's heat, and the pointer's lean (-0.5 to 0.5). */
-export const heroView = { pull: 0, heat: 1, leanX: 0, leanY: 0 };
+/** `away`: the ninja has leapt off (see NinjaLeap, which draws it from there), leaving the broken ground behind. */
+export const heroView = { away: false };
 
 /** The intro's last frame, held at night: the ninja kneeling at its white-hot sword, in 3D. */
 export function HeroNinja() {
@@ -19,13 +19,7 @@ export function HeroNinja() {
         const draw = (time: number) => {
             const { ctx, w, h } = beginFrame(canvas);
             const s = finalFrame(w >= 768);
-            s.ninja.sword.heat = heroView.heat;
-            s.embers = heroView.heat;
-            s.ninja.yaw += heroView.leanX * 26;
-            s.cam.az = heroView.leanX * -30;
-            s.cam.el += heroView.leanY * 12 + heroView.pull * 16;
-            s.cam.dist *= 1 + heroView.pull * 5;
-            s.cam.oy -= heroView.pull * 0.12;
+            s.away = heroView.away;
             scene(ctx, w, h, s, time);
         };
         const mm = gsap.matchMedia();

@@ -16,6 +16,8 @@ export type SceneState = {
     at: { x: number; y: number; z: number };
     /** The camera looks at (tx, ty, tz) from `dist` away; that point is shown at (ox, oy) of the screen. */
     cam: { tx: number; ty: number; tz: number; dist: number; az: number; el: number; roll: number; ox: number; oy: number };
+    /** The ninja has left the scene. */
+    away?: boolean;
     /** Opacities. */
     floor: number;
     gates: number;
@@ -59,6 +61,13 @@ export const finalFrame = (wide: boolean): SceneState => {
         flare: 0,
         lines: 0,
     };
+};
+
+/** Where the ninja stands on a canvas showing `s` (camera straight on): its feet, from the middle, and its size. */
+export const stance = ({ at, cam }: SceneState, w: number, h: number) => {
+    const [ce, se] = [Math.cos(cam.el * DEG), Math.sin(cam.el * DEG)];
+    const size = (h * 1.2) / (cam.dist - at.z * ce);
+    return { x: (cam.ox - 0.5) * w + at.x * size, y: (cam.oy - 0.5) * h + at.z * se * size, size };
 };
 
 const CRACKS = Array.from({ length: 11 }, (_, i) => {
@@ -356,7 +365,7 @@ export function createScene(look: SceneLook) {
             }
 
         const n = see([s.at.x, s.at.y, s.at.z]);
-        if (n.d > 0.3)
+        if (n.d > 0.3 && !s.away)
             items.push({
                 d: n.d,
                 draw: () => {

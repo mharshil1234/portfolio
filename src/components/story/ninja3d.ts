@@ -50,6 +50,14 @@ const KNEEL: Pose = {
     thighR: [-0.3, -1, 0.05], shinR: [-0.05, -0.2, -1], footR: [0, -0.3, -1],
 };
 
+// cross-legged, hands on the knees
+const SIT: Pose = {
+    spine: [0, 1, 0.04], head: [0, 1, 0.06],
+    armL: [0.55, -1, 0.3], foreL: [0.2, -0.75, 0.75], armR: [-0.55, -1, 0.3], foreR: [-0.2, -0.75, 0.75],
+    thighL: [1, -0.1, 0.62], shinL: [-1, -0.12, 0.3], footL: [-1, 0, 0.1],
+    thighR: [-1, -0.1, 0.62], shinR: [1, -0.12, 0.12], footR: [1, 0, 0.1],
+};
+
 /** A sword held in both hands. The grip is in the body's frame, from the hips; the blade turns in its y-z plane. */
 export type Sword = {
     gripY: number;
@@ -93,6 +101,7 @@ export type NinjaState = {
     /** The throwing arm, in degrees from hanging down: 90 straight ahead, 180 up, more is behind. */
     arm?: number;
     kneel?: number;
+    sit?: number;
     sword?: Sword;
     /** How far above the ninja the camera looks from, in degrees. */
     tilt?: number;
@@ -200,6 +209,7 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
     }
 
     if (s.kneel) for (const b of BONES) pose[b] = unit(lerp(pose[b], KNEEL[b], s.kneel));
+    if (s.sit) for (const b of BONES) pose[b] = unit(lerp(pose[b], SIT[b], s.sit));
     const grip: V = [0, s.sword?.gripY ?? 0, s.sword?.gripZ ?? 0];
     if (s.sword) {
         const top = add([0, 0, 0], pose.spine, LENGTH.spine);

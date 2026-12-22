@@ -152,10 +152,11 @@ export function About() {
 
     return (
         // The closing shot pins the section, wrapping it in a spacer; this wrapper keeps that out of React's way
-        <div>
-            <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
+        <div className="about-wrap">
+            <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40 story:md:max-lg:pb-[30rem]">
+                {/* (in story mode the text keeps to the top, clear of the ninja sitting on the cliff below it) */}
                 <OriginScene />
-                <div className="about-content mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
+                <div className="about-content mx-auto grid max-w-7xl items-center gap-16 story:items-start lg:grid-cols-[5fr_7fr] lg:gap-24">
                     <div className="about-stage mx-auto w-full max-w-md [perspective:1200px]">
                     <div className="about-slab [transform-style:preserve-3d]">
                     <TiltCard max={14}>

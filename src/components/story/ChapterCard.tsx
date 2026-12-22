@@ -12,9 +12,9 @@ import { beginFrame, rand, whileOnScreen } from "@/components/story/stage";
  * Full-screen chapter title that holds the screen while you scroll through it, in 3D: the narrator's lines come
  * out of the depths and pass the camera while a torii gate rises from the distance, with the ninja flying ahead
  * of us through it. The chapter's name assembles in the gateway; then the camera follows the ninja through, the
- * letters scattering past, and the chapter opens on the other side.
+ * letters scattering past, and the chapter opens on the other side. (`ninja={false}`: something else flies it.)
  */
-export function ChapterCard({ chapter }: { chapter: Chapter }) {
+export function ChapterCard({ chapter, ninja = true }: { chapter: Chapter; ninja?: boolean }) {
     const ref = useRef<HTMLDivElement>(null);
     const n = chapter.lines.length;
 
@@ -85,6 +85,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
                     .to(".ch-gate", { z: 590, duration: 1.15, ease: "power2.in" }, P + 0.05)
                     .to(".ch-gate", { opacity: 0, duration: 0.2 }, P + 1);
 
+                if (!ninja) return;
                 const stop = whileOnScreen(el, (time) => {
                     if (nj.alpha <= 0.01 && !canvas.dataset.drawn) return;
                     const { ctx } = beginFrame(canvas);
@@ -96,7 +97,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
             });
             return () => mm.revert();
         },
-        { scope: ref },
+        { scope: ref, dependencies: [ninja] },
     );
 
     const words = chapter.title.split(" ");
