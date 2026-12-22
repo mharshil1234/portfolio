@@ -35,6 +35,8 @@ export type Project = {
     tech: string[];
     links: ProjectLink[];
     accent: string;
+    /** The little scene that acts out what it does (MissionDemo). */
+    demo: "judge" | "cravings" | "pipeline" | "org";
     /** Still being built: shows an "In progress" seal instead of "Complete". */
     inProgress?: boolean;
 };
@@ -42,6 +44,7 @@ export type Project = {
 export const projects: Project[] = [
     {
         name: "Cookoff 11",
+        demo: "judge",
         subtitle: "Competitive Programming Platform",
         description:
             "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend that judges code and delivers verdicts in real time.",
@@ -55,6 +58,7 @@ export const projects: Project[] = [
     },
     {
         name: "CraveBuddy",
+        demo: "cravings",
         subtitle: "Mood-Based Restaurant Discovery",
         description:
             "Restaurant discovery app that uses Gemini to turn free-text cravings into matching dishes, with real-time multiplayer Mood Rooms for group voting over Socket.IO.",
@@ -64,6 +68,7 @@ export const projects: Project[] = [
     },
     {
         name: "VCAP",
+        demo: "pipeline",
         subtitle: "VIT Capstone Project Platform",
         description:
             "Worked on the frontend of the platform VIT runs its capstone and course projects on, handling every stage from team formation through to final grading.",
@@ -73,6 +78,7 @@ export const projects: Project[] = [
     },
     {
         name: "GitHub-Org-Tool",
+        demo: "org",
         subtitle: "GitHub Organization Management",
         description:
             "GraphQL-based tool for managing GitHub organizations, with bulk member invitations and configurable custom scoring rules.",
