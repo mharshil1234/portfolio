@@ -6,7 +6,9 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
-import { MiniNinja, RooftopScene } from "@/components/story/scenes";
+import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
+import { RooftopScene } from "@/components/story/scenes";
+import { beginFrame, whileOnScreen } from "@/components/story/stage";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
 
@@ -16,6 +18,7 @@ function MissionScroll({ project, index }: { project: Project; index: number }) 
 
     return (
         <article className="project-card relative flex w-full shrink-0 md:min-h-[min(58vh,28rem)] md:w-[min(44rem,72vw)]">
+            <div className="mission-3d relative flex w-full">
             <div className="rod-l rod absolute -bottom-3 -top-3 left-0 z-10 w-4 rounded-full" />
             <div className="rod-r rod absolute -bottom-3 -top-3 right-0 z-10 w-4 rounded-full" />
 
@@ -75,6 +78,7 @@ function MissionScroll({ project, index }: { project: Project; index: number }) 
                     </div>
                 </div>
             </div>
+            </div>
         </article>
     );
 }
@@ -115,10 +119,9 @@ export function Projects() {
                 const el = track.current!;
                 const distance = () => el.scrollWidth - window.innerWidth;
 
-                const jumper = root.current!.querySelector<HTMLElement>(".mission-jumper");
-                const body = jumper?.querySelector<HTMLElement>(".jumper-body");
+                const jumper = root.current!.querySelector<HTMLCanvasElement>(".mission-jumper");
                 const cards = gsap.utils.toArray<HTMLElement>(".project-card");
-                const story = () => !!jumper && !!jumper.offsetParent && cards.length > 0;
+                const story = () => !!jumper && jumper.clientWidth > 0 && cards.length > 0;
 
                 /** Horizontal reach of the leap up and the drop down. */
                 const JUMP = 300;
@@ -175,18 +178,33 @@ export function Projects() {
                     .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
                     .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
 
-                let idle: number | undefined;
+                /** The missions stand in a curve around the viewer: flat in the middle, turning in and away to the sides. */
+                const inner = cards.map((c) => c.querySelector<HTMLElement>(".mission-3d")!);
+                const curve = () => {
+                    cards.forEach((c, i) => {
+                        const r = c.getBoundingClientRect();
+                        const off = (r.left + r.width / 2) / window.innerWidth - 0.5;
+                        const d = Math.sign(off) * Math.min(0.9, Math.max(0, Math.abs(off) - 0.14));
+                        inner[i].style.transform = `perspective(1300px) translateZ(${-Math.abs(d) * 520}px) rotateY(${-d * 78}deg)`;
+                    });
+                };
+
+                // The ninja, eased toward whatever the scroll asks of it
+                const nj = { ...ninjaAtRest(), size: 62, yaw: 72, wind: 0, run: 0, stride: 0, flip: 0 };
+                const want = { run: 0, leap: 0, yaw: 72 };
+                let moved = 0;
                 const placeJumper = () => {
-                    if (!jumper || !body || !story()) return;
+                    curve();
+                    if (!jumper || !story()) return;
                     const sec = root.current!.getBoundingClientRect();
                     // the ground: the pale line the near houses stand on (RooftopScene: a 16vh band, line a quarter
                     // of the way down); +4 so the feet, not the bottom of the drawing, touch it
-                    const ground = sec.height - window.innerHeight * 0.12 + 4;
+                    const ground = sec.height - window.innerHeight * 0.12;
                     // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
                     const surfaces = cards.map((c) => ({
                         l: c.querySelector(".rod-l")!.getBoundingClientRect().left - sec.left,
                         r: c.querySelector(".rod-r")!.getBoundingClientRect().right - sec.left,
-                        y: c.getBoundingClientRect().top - sec.top,
+                        y: c.querySelector(".paper-body")!.getBoundingClientRect().top - sec.top,
                     }));
                     const air = AIR();
                     const walk = WALK();
@@ -242,20 +260,27 @@ export function Projects() {
                         airborne = t > 0 && t < 1;
                     }
 
-                    jumper.style.transform = `translate(calc(${x}px - 50%), ${y}px)`;
-                    body.style.transform = `rotate(${spin}deg)`;
+                    nj.x = x - sec.width / 2;
+                    nj.y = y - sec.height / 2;
+                    nj.flip = spin;
+                    nj.stride = p / 34;
+                    want.leap = airborne ? 1 : 0;
                     // run while the page is moving, facing the way it scrolls
-                    const ninja = body.firstElementChild as HTMLElement | null;
-                    if (ninja && Math.abs(pin.getVelocity()) > 30) {
-                        ninja.style.transform = `scaleX(${pin.direction < 0 ? -1 : 1})`;
-                        if (!airborne) {
-                            ninja.classList.add("is-running");
-                            clearTimeout(idle);
-                            idle = window.setTimeout(() => ninja.classList.remove("is-running"), 160);
-                        }
+                    if (Math.abs(pin.getVelocity()) > 30) {
+                        want.yaw = pin.direction < 0 ? -72 : 72;
+                        moved = performance.now();
                     }
-                    if (ninja && airborne) ninja.classList.remove("is-running");
                 };
+                const stop = jumper
+                    ? whileOnScreen(root.current!, (time) => {
+                          if (!story()) return;
+                          want.run = !want.leap && performance.now() - moved < 160 ? 1 : 0;
+                          nj.run += (want.run - nj.run) * 0.25;
+                          nj.leap += (want.leap - nj.leap) * 0.3;
+                          nj.yaw += (want.yaw - nj.yaw) * 0.15;
+                          drawNinja(beginFrame(jumper).ctx, nj, time);
+                      })
+                    : () => {};
                 // The skyline updates after the cards, so the ninja never lags them by a frame. (Not on `tween`'s
                 // onUpdate: it is the cards' containerAnimation and ScrollTrigger needs that slot.)
                 skyline.eventCallback("onUpdate", placeJumper);
@@ -271,7 +296,8 @@ export function Projects() {
 
                 return () => {
                     ScrollTrigger.removeEventListener("refresh", placeJumper);
-                    clearTimeout(idle);
+                    stop();
+                    inner.forEach((el) => el.style.removeProperty("transform"));
                 };
             });
 
@@ -289,15 +315,7 @@ export function Projects() {
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
             <RooftopScene />
             {/* Story mode: the ninja that rides the missions (positioned by the scroll timeline above) */}
-            <div className="mission-jumper story-only pointer-events-none absolute left-0 top-0 z-40 hidden md:block" aria-hidden>
-                <div className="-translate-y-full">
-                    <div className="jumper-body origin-[50%_60%]">
-                        <div className="mini-ninja">
-                            <MiniNinja width={50} />
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <canvas className="mission-jumper story-only pointer-events-none absolute inset-0 z-40 hidden h-full w-full md:block" aria-hidden />
             <div ref={track} className="relative flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">

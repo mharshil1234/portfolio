@@ -57,6 +57,12 @@ export function About() {
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
+                // The portrait swings in out of the depths, a solid panel (its sides are the stacked layers behind it)
+                gsap.fromTo(
+                    ".about-slab",
+                    { rotationY: 78, rotationX: 14, z: -900 },
+                    { rotationY: 0, rotationX: 0, z: 0, ease: "power2.out", scrollTrigger: { trigger: ".about-stage", start: "top bottom", end: "top 14%", scrub: 0.6 } },
+                );
                 if (story) {
                     // Each brush stroke sweeps across in turn as the portrait scrolls up the screen
                     const tl = gsap.timeline({
@@ -150,7 +156,17 @@ export function About() {
             <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
                 <OriginScene />
                 <div className="about-content mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
-                    <TiltCard className="mx-auto w-full max-w-md" max={6}>
+                    <div className="about-stage mx-auto w-full max-w-md [perspective:1200px]">
+                    <div className="about-slab [transform-style:preserve-3d]">
+                    <TiltCard max={14}>
+                        {Array.from({ length: 7 }, (_, i) => (
+                            <span
+                                key={i}
+                                className="pointer-events-none absolute -inset-1 bg-[#2a1810]"
+                                style={{ transform: `translateZ(${-(i + 1) * 5}px)`, filter: `brightness(${1.25 - i * 0.12})` }}
+                                aria-hidden
+                            />
+                        ))}
                         <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
                             <Image
                                 src={profile.photo}
@@ -171,6 +187,8 @@ export function About() {
                             </Hanko>
                         </div>
                     </TiltCard>
+                    </div>
+                    </div>
 
                     <div>
                         <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />

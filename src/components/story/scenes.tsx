@@ -197,30 +197,6 @@ export function DojoScene() {
     );
 }
 
-/**
- * A sparring ninja beside the training board, facing right, mid-throw. The throwing arm (`.throw-arm`,
- * pivoting at the shoulder, the bottom-right corner of its box) is swung by the board's own scroll timeline.
- */
-export function ThrowingNinja({ className = "" }: { className?: string }) {
-    const ink = "#ece6da";
-    const limb = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
-    return (
-        <svg viewBox="0 0 120 200" className={`overflow-visible ${className}`} aria-hidden>
-            <g style={{ filter: "url(#ink-rough)" }}>
-                <path d="M51 120 L32 160 L22 196" {...limb} strokeWidth={12} />
-                <path d="M62 120 L84 158 L94 196" {...limb} strokeWidth={12} />
-                <path d="M44 124 C40 100 46 78 58 72 C70 76 74 100 68 124 Z" fill={ink} />
-                <circle cx="60" cy="58" r="11" fill={ink} />
-                <path className="throw-tail" d="M51 54 C42 50 36 44 24 46" {...limb} strokeWidth={3} stroke="#c4161c" />
-                {/* guide arm, pointing at the board */}
-                <path d="M64 82 L88 88 L108 84" {...limb} strokeWidth={8} />
-                {/* throwing arm */}
-                <path className="throw-arm" d="M56 80 L40 64 L30 46" {...limb} strokeWidth={8} />
-            </g>
-        </svg>
-    );
-}
-
 /** Rooftops for the village skyline: [x, width, height, tiers] in a 1440-wide frame. */
 const VILLAGE = [
     [0, 170, 90, 1], [150, 120, 140, 2], [260, 190, 70, 1], [430, 110, 190, 3], [530, 200, 95, 1],

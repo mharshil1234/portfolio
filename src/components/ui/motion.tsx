@@ -38,6 +38,8 @@ export function RevealHeading({
                 gsap.from(".rh-char", {
                     yPercent: 115,
                     rotate: 8,
+                    rotationX: -80,
+                    transformPerspective: 500,
                     duration: 0.9,
                     ease: "expo.out",
                     stagger: 0.025,
@@ -78,10 +80,12 @@ export function ScrubText({ text, className = "" }: { text: string; className?: 
             mm.add(MOTION_OK, () => {
                 gsap.fromTo(
                     ".st-word",
-                    { opacity: 0.12, filter: "blur(4px)" },
+                    { opacity: 0.12, filter: "blur(4px)", rotationX: 70, z: -160, transformPerspective: 600 },
                     {
                         opacity: 1,
                         filter: "blur(0px)",
+                        rotationX: 0,
+                        z: 0,
                         stagger: 0.05,
                         ease: "none",
                         scrollTrigger: {
@@ -133,6 +137,9 @@ export function Stagger({
                 gsap.from(".reveal", {
                     y,
                     opacity: 0,
+                    rotationX: -55,
+                    transformPerspective: 800,
+                    transformOrigin: "50% 0%",
                     duration: 0.9,
                     ease: "expo.out",
                     stagger,

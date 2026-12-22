@@ -201,6 +201,22 @@ export function Contact() {
         { scope: section, dependencies: [story], revertOnUpdate: true },
     );
 
+    // The letter unfolds out of the depths toward the reader
+    useGSAP(
+        () => {
+            const mm = gsap.matchMedia();
+            mm.add("(prefers-reduced-motion: no-preference)", () => {
+                gsap.fromTo(
+                    ".letter",
+                    { rotationX: -68, z: -700, transformPerspective: 1100, transformOrigin: "50% 0%" },
+                    { rotationX: 0, z: 0, ease: "power2.out", scrollTrigger: { trigger: ".letter-stage", start: "top bottom", end: "top 50%", scrub: 0.6 } },
+                );
+            });
+            return () => mm.revert();
+        },
+        { scope: section },
+    );
+
     const onChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -452,7 +468,8 @@ export function Contact() {
 
                         <div className="mt-20 grid gap-16 lg:grid-cols-[3fr_2fr]">
                             {/* The letter */}
-                            <div className="relative">
+                            <div className="letter-stage">
+                            <div className="letter relative">
                                 <div ref={topRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
 
                                 {/* Confirmation shown under the rolled-up letter */}
@@ -502,6 +519,7 @@ export function Contact() {
                                     </form>
                                 </div>
                                 <div ref={bottomRod} className="rod-h relative z-10 -mx-2 h-3 rounded-full" />
+                            </div>
                             </div>
 
                             <Stagger className="flex flex-col justify-end pr-[var(--tower-clear,0px)]">
