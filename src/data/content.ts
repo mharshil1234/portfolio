@@ -123,11 +123,10 @@ export const clubs: Club[] = [
         initials: "SG",
         description:
             "Golang Engineer Intern at StackGuard, a remediation-first security platform for non-human identities: API keys, tokens, service accounts and secrets.",
-        // The first point is about the internship itself: replace it with the real work. The other two describe the platform.
         highlights: [
             "Writing Go on the backend of StackGuard's non-human identity security platform",
-            "The platform finds exposed API keys, tokens and service accounts across code, cloud and CI/CD",
-            "It ranks their risk and drafts AI-powered fixes as ready-to-merge pull requests",
+            "Integrated SaaS providers end to end",
+            "Integrated the vault features of Azure, GCP, HashiCorp and AWS",
         ],
         period: "Dec 2026 - Present",
         branch: "stackguard",
