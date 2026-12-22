@@ -12,6 +12,7 @@ import { RevealHeading, Stagger } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { Toast, type ToastState } from "@/components/ui/Toast";
 import { stops } from "@/components/ninja/stops";
+import { createFireworks, type Fireworks } from "@/components/story/fireworks";
 import { EpilogueScene, KunaiShape } from "@/components/story/scenes";
 
 const EMPTY = { name: "", email: "", message: "" };
@@ -62,6 +63,20 @@ export function Contact() {
     const section = useRef<HTMLElement>(null);
     const topRod = useRef<HTMLDivElement>(null);
     const blade = useRef<HTMLDivElement>(null);
+    const seal = useRef<HTMLDivElement>(null);
+    const sparks = useRef<HTMLCanvasElement>(null);
+    const heavens = useRef<HTMLCanvasElement>(null);
+    /** The fire of a letter being sent, and what else is still playing of it (put out if the page is left) */
+    const fire = useRef<Fireworks | null>(null);
+    const playing = useRef<{ kill: () => void }[]>([]);
+    useEffect(
+        () => () => {
+            playing.current.forEach((t) => t.kill());
+            fire.current?.clear();
+            fire.current = null;
+        },
+        [],
+    );
 
     const story = useStoryMode();
     const lenis = useLenis();
@@ -243,8 +258,12 @@ export function Contact() {
      * arcs across to the ninja on the tower; it catches it, winds up and throws it off the screen toward the
      * moon. If the ninja is not on screen, the kunai is thrown straight off instead.
      */
-    const deliverByBlade = (tl: gsap.core.Timeline) => {
+    const deliverByBlade = (tl: gsap.core.Timeline, fx: Fireworks) => {
         const k = blade.current!;
+        const alight = () => {
+            if (!Number(gsap.getProperty(k, "opacity"))) return null;
+            return { x: Number(gsap.getProperty(k, "x")), y: Number(gsap.getProperty(k, "y")), size: Number(gsap.getProperty(k, "scale")) };
+        };
         const q = <T extends Element>(sel: string, root: ParentNode = k) => root.querySelector<T>(sel)!;
         const streak = q<HTMLElement>(".k-streak");
         const arm = section.current!.querySelector<SVGGElement>(".epi-arm");
@@ -283,9 +302,15 @@ export function Contact() {
                 .to(streak, { scaleX: 1, duration: duration * 0.25, ease: "power1.out" }, "<")
                 .to(streak, { scaleX: 0, duration: duration * 0.5, ease: "power1.in" }, "<0.25")
                 .set(k, { autoAlpha: 0 })
+                .call(() => {
+                    fx.burn(null);
+                    const at = centre(moon!);
+                    fx.strike(at.x, at.y, at.w / 2);
+                    playing.current.push(...fx.show());
+                })
                 .set(ping, { autoAlpha: 1, x: () => centre(moon!).x, y: () => centre(moon!).y, scale: 0, rotate: 0 })
-                .to(ping, { scale: 1.4, rotate: 90, duration: 0.18, ease: "power2.out" })
-                .fromTo(moon, { filter: "brightness(1.8)" }, { filter: "brightness(1)", duration: 0.9, ease: "power2.out", clearProps: "filter", immediateRender: false }, "<")
+                .to(ping, { scale: 2.6, rotate: 90, duration: 0.18, ease: "power2.out" })
+                .fromTo(moon, { filter: "brightness(2.4)" }, { filter: "brightness(1)", duration: 1.6, ease: "power2.out", clearProps: "filter", immediateRender: false }, "<")
                 .to(ping, { scale: 0, rotate: 180, autoAlpha: 0, duration: 0.35, ease: "power2.in" });
         };
         /** Fly off the screen from wherever the kunai is, along `angle`, leaving a streak. */
@@ -299,7 +324,11 @@ export function Contact() {
                     ease: "power2.in",
                 })
                 .to(streak, { scaleX: 1, duration: duration * 0.4, ease: "power1.out" }, "<")
-                .set(k, { autoAlpha: 0 });
+                .set(k, { autoAlpha: 0 })
+                .call(() => {
+                    fx.burn(null);
+                    playing.current.push(...fx.show());
+                });
         };
 
         // 1. Pack: a little scroll pops out of the rod, the kunai slides through it, the cord ties it on, a glint
@@ -312,7 +341,12 @@ export function Contact() {
                 q(".k-glint"),
                 { scale: 0, rotate: 0, transformOrigin: "50% 50%" },
                 { scale: 1, rotate: 90, duration: 0.16, ease: "power2.out", yoyo: true, repeat: 1 },
-            );
+            )
+            // and it catches fire
+            .call(() => {
+                fx.hit(start.x, start.y, 0.7);
+                fx.burn(alight);
+            });
 
         if (!ninjaInView || !arm || !held || !hand) {
             const aim = moonInView ? deg(moonNow.y - start.y + 30, moonNow.x - start.x) : -25;
@@ -361,6 +395,12 @@ export function Contact() {
         const releaseAt = throwAngle;
         while (throwAngle <= WIND + 30) throwAngle += 360;
         tl.set(k, { autoAlpha: 0 })
+            .call(() => {
+                const at = centre(hand);
+                fx.hit(at.x, at.y, 0.9);
+                // still burning in its hand
+                fx.burn(() => alight() ?? { ...centre(hand), size: 0.25 });
+            })
             .set(held, { autoAlpha: 1 })
             .set(arm, { rotate: 0, transformOrigin: "50% 50%" })
             .to(arm, { rotate: 14, duration: 0.08, ease: "power2.out" })
@@ -378,40 +418,85 @@ export function Contact() {
                     scale: heldScale,
                 },
                 "<",
-            );
+            )
+            .call(() => {
+                const at = centre(hand);
+                fx.hit(at.x, at.y, 1.2);
+            });
         if (moonInView) throwAtMoon(0.8);
         else throwOff(releaseAt, 0.5);
         // follow through, round and down to rest (a full turn on from where it started)
         tl.to(arm, { rotate: 360, duration: 0.6, ease: "power2.out" }, moonInView ? "<-0.5" : "<").set(arm, { rotate: 0 });
     };
 
+    /** No ninja to carry it (story off, or a small screen): the rolled letter goes up like a rocket. */
+    const deliverByRocket = (tl: gsap.core.Timeline, fx: Fireworks) => {
+        const at = { x: 0, y: 0, size: 0.9 };
+        tl.call(() => {
+            const rod = topRod.current!.getBoundingClientRect();
+            at.x = rod.left + rod.width / 2;
+            at.y = rod.top + 6;
+            fx.hit(at.x, at.y, 1.1);
+            fx.burn(() => at);
+        })
+            .to(at, { y: -60, duration: 0.7, ease: "power2.in" }, "+=0.12")
+            .call(() => {
+                fx.burn(null);
+                playing.current.push(...fx.show());
+            });
+    };
+
     /**
-     * Roll the letter up into its top rod (message still written on it), stamp a SENT seal
-     * with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished.
-     * In story mode the rolled letter is first sent off on a kunai (see `deliverByBlade`).
+     * Press a seal onto the letter, roll it up into its top rod (message still written on it) and send it off in
+     * flames: on a kunai in story mode (see `deliverByBlade`), else as a rocket. Under the fireworks, stamp a SENT
+     * seal with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished.
      */
-    const playDelivered = () =>
-        new Promise<void>((resolve) => {
+    const playDelivered = async () => {
+        // all of it happens at the top of the letter: bring that into view if the reader has scrolled past it
+        if (topRod.current!.getBoundingClientRect().top < 90) {
+            const y = topRod.current!.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.3;
+            if (lenis) lenis.scrollTo(y, { duration: 0.6 });
+            else window.scrollTo({ top: y, behavior: "smooth" });
+            await new Promise((r) => setTimeout(r, 700));
+        }
+        if (!paper.current) return;
+        const fx = (fire.current ??= createFireworks(sparks.current!, heavens.current!));
+        playing.current = [];
+        await new Promise<void>((resolve) => {
             const h = paper.current!.offsetHeight;
             const roll = { duration: 0.8, ease: "power3.inOut" };
-            const tl = gsap
-                .timeline({ onComplete: resolve })
-                .fromTo(paper.current, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", ...roll })
-                .to(bottomRod.current, { y: -h, ...roll }, 0)
-                .add(() => setForm(EMPTY));
-            if (isStoryOn() && blade.current) deliverByBlade(tl);
+            const hitAt = (el: Element, size: number) => {
+                const r = el.getBoundingClientRect();
+                fx.hit(r.left + r.width / 2, r.top + r.height / 2, size, "ink");
+            };
+            const tl = gsap.timeline({ onComplete: resolve });
+            playing.current.push(tl);
+            tl.fromTo(seal.current, { autoAlpha: 0, scale: 3.4, rotate: -40 }, { autoAlpha: 1, scale: 1, rotate: -10, duration: 0.32, ease: "power4.in" })
+                .call(() => hitAt(seal.current!, 1.6))
+                // the letter takes the blow
+                .fromTo(".letter-stage", { y: 9, rotate: 0.5 }, { y: 0, rotate: 0, duration: 0.5, ease: "elastic.out(1.1, 0.3)", immediateRender: false, clearProps: "transform" })
+                .addLabel("roll", "-=0.1")
+                .fromTo(paper.current, { clipPath: "inset(0% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 100% 0%)", ...roll, immediateRender: false }, "roll")
+                .to(bottomRod.current, { y: -h, ...roll }, "roll")
+                .add(() => setForm(EMPTY))
+                .set(seal.current, { autoAlpha: 0 });
+            const byBlade = isStoryOn() && !!blade.current;
+            if (byBlade) deliverByBlade(tl, fx);
+            else deliverByRocket(tl, fx);
             tl.fromTo(sent.current, { autoAlpha: 0, y: -8 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out" })
                 .fromTo(
                     sent.current!.querySelector(".hanko"),
-                    { scale: 2.4, opacity: 0, rotate: -24 },
-                    { scale: 1, opacity: 1, rotate: -8, duration: 0.25, ease: "power4.in" },
+                    { scale: 3.2, opacity: 0, rotate: -30 },
+                    { scale: 1, opacity: 1, rotate: -8, duration: 0.28, ease: "power4.in" },
                     "<0.1",
                 )
-                .to(sent.current, { autoAlpha: 0, duration: 0.3 }, "+=1.8")
+                .call(() => hitAt(sent.current!.querySelector(".hanko")!, 0.9))
+                .to(sent.current, { autoAlpha: 0, duration: 0.3 }, byBlade ? "+=3" : "+=4.2") // (until the fireworks are over)
                 .to(paper.current, { clipPath: "inset(0% 0% 0% 0%)", ...roll, duration: 0.9 })
                 .to(bottomRod.current, { y: 0, ...roll, duration: 0.9 }, "<")
                 .set([paper.current, bottomRod.current], { clearProps: "clipPath,transform" });
         });
+    };
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -448,6 +533,10 @@ export function Contact() {
                     <path d="M0 -20 L3 -3 L20 0 L3 3 L0 20 L-3 3 L-20 0 L-3 -3 Z" fill="#fff" />
                 </svg>
             </div>
+
+            {/* The fire of sending it: the fireworks go off in the sky behind the page, the sparks fly over it */}
+            <canvas ref={heavens} className="pointer-events-none fixed inset-0 z-[5] h-full w-full" aria-hidden />
+            <canvas ref={sparks} className="pointer-events-none fixed inset-0 z-[49] h-full w-full" aria-hidden />
 
             <Toast toast={toast} onClose={closeToast} />
 
@@ -508,6 +597,11 @@ export function Contact() {
                                 </div>
 
                                 <div ref={paper} className="paper relative px-7 pb-10 pt-8 text-ink sm:px-10">
+                                    <div ref={seal} className="pointer-events-none invisible absolute bottom-8 right-8 z-10 opacity-0 sm:right-12" aria-hidden>
+                                        <Hanko size={104} rotate={0}>
+                                            <Shuriken size={60} />
+                                        </Hanko>
+                                    </div>
                                     <p className="mb-2 text-2xl font-black italic text-ink/80">Dear Harshil,</p>
                                     <p className="mb-6 text-sm text-ink/55">Write me a message. I read every one.</p>
                                     <form onSubmit={onSubmit} className="space-y-8">
