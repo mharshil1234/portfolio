@@ -3,12 +3,8 @@
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { useStoryMode } from "@/lib/story";
-
-/** Deterministic pseudo-random in [0, 1), so server and client render the same stars. */
-const rand = (i: number) => {
-    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-};
+import { createFlightSky } from "./flightSky";
+import { beginFrame, rand } from "./stage";
 
 /** Rounded so the server's HTML and the client's style values match exactly. */
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -75,6 +71,57 @@ export function Sky() {
         { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
+    /**
+     * Clouds and lanterns in depth, which the camera flies through as the page scrolls; the pointer leans it a
+     * little to either side. Clears out while the Journey (which has a sky of its own) is on screen.
+     */
+    useGSAP(
+        () => {
+            if (!story) return;
+            const mm = gsap.matchMedia();
+            mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
+                const canvas = root.current!.querySelector<HTMLCanvasElement>(".sky-drift")!;
+                const journey = document.querySelector("#clubs");
+                const clouds = Array.from({ length: 26 }, (_, i) => {
+                    const low = i % 3 !== 0;
+                    return { x: (rand(i + 50) - 0.5) * 4600, y: low ? 330 + rand(i + 90) * 260 : -640 + rand(i + 90) * 330, z: -rand(i) * 6400, w: 620 + rand(i + 130) * 620 };
+                });
+                const lanterns = Array.from({ length: 16 }, (_, i) => ({
+                    x: (i % 2 ? 1 : -1) * (560 + rand(i + 170) * 1300),
+                    y: (rand(i + 210) - 0.6) * 900,
+                    z: -rand(i + 250) * 6400,
+                    w: 130 + rand(i + 290) * 80,
+                }));
+                const sky = createFlightSky(clouds, lanterns, [], rand);
+                const lean = { x: 0, y: 0 };
+                const toX = gsap.quickTo(lean, "x", { duration: 1.2, ease: "power3.out" });
+                const toY = gsap.quickTo(lean, "y", { duration: 1.2, ease: "power3.out" });
+                const move = (e: PointerEvent) => {
+                    toX((e.clientX / window.innerWidth - 0.5) * 220);
+                    toY((e.clientY / window.innerHeight - 0.5) * 90);
+                };
+                window.addEventListener("pointermove", move);
+                const tick = (time: number) => {
+                    const h = window.innerHeight;
+                    const r = journey?.getBoundingClientRect();
+                    const covered = r ? gsap.utils.clamp(0, 1, (Math.min(r.bottom, h) - Math.max(r.top, 0)) / h) : 0;
+                    if (covered === 1 && canvas.style.visibility === "hidden") return;
+                    canvas.style.visibility = covered === 1 ? "hidden" : "visible";
+                    const f = beginFrame(canvas, 1);
+                    // (a slow drift of its own, so the sky is alive while the scroll rests)
+                    sky(f.ctx, { width: f.w, height: f.h, perspective: 900, x: lean.x, y: lean.y, z: window.scrollY * 0.6 + time * 14, roll: 0, reveal: 0.75 * (1 - covered), wind: 0, loop: true });
+                };
+                gsap.ticker.add(tick);
+                return () => {
+                    gsap.ticker.remove(tick);
+                    window.removeEventListener("pointermove", move);
+                };
+            });
+            return () => mm.revert();
+        },
+        { scope: root, dependencies: [story], revertOnUpdate: true },
+    );
+
     return (
         <div ref={root} className="story-only pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
             {/* Night is the base; dusk fades out over it */}
@@ -128,6 +175,8 @@ export function Sky() {
                     fill="#07070c"
                 />
             </svg>
+
+            <canvas className="sky-drift absolute inset-0 h-full w-full" />
 
             {/* Low mist */}
             <div className="absolute inset-x-0 bottom-0 h-[30vh] bg-gradient-to-t from-[#050505] via-[#050505]/60 to-transparent" />

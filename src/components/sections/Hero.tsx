@@ -32,11 +32,11 @@ export function Hero() {
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
-                // Scroll away: content scales down, blurs and drifts up
+                // Scroll away: the content tips back into the distance
                 const tl = gsap.timeline({
                     scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
                 });
-                tl.to(".hero-content", { yPercent: -35, scale: 0.88, opacity: 0, filter: "blur(10px)", ease: "none", duration: 1 }, 0);
+                tl.to(".hero-content", { yPercent: -30, z: -700, rotationX: 48, transformPerspective: 1000, transformOrigin: "50% 100%", opacity: 0, ease: "none", duration: 1 }, 0);
                 if (!story) {
                     // the ninja sinks and grows
                     tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
@@ -62,6 +62,40 @@ export function Hero() {
         { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
+    // The name leans toward the pointer in 3D, the ninja behind it drifting the other way
+    useGSAP(
+        () => {
+            if (!introDone) return;
+            const mm = gsap.matchMedia();
+            mm.add("(hover: hover) and (prefers-reduced-motion: no-preference)", () => {
+                const el = root.current!;
+                gsap.set(".hero-tilt", { transformPerspective: 1100, transformOrigin: "30% 60%" });
+                const ry = gsap.quickTo(".hero-tilt", "rotationY", { duration: 1, ease: "power3.out" });
+                const rx = gsap.quickTo(".hero-tilt", "rotationX", { duration: 1, ease: "power3.out" });
+                const nx = gsap.quickTo(".hero-ninja", "x", { duration: 1.2, ease: "power3.out" });
+                const move = (e: PointerEvent) => {
+                    const px = e.clientX / window.innerWidth - 0.5;
+                    ry(px * 16);
+                    rx(-(e.clientY / window.innerHeight - 0.5) * 10);
+                    nx(-px * 36);
+                };
+                const leave = () => {
+                    ry(0);
+                    rx(0);
+                    nx(0);
+                };
+                el.addEventListener("pointermove", move);
+                el.addEventListener("pointerleave", leave);
+                return () => {
+                    el.removeEventListener("pointermove", move);
+                    el.removeEventListener("pointerleave", leave);
+                };
+            });
+            return () => mm.revert();
+        },
+        { scope: root, dependencies: [introDone], revertOnUpdate: true },
+    );
+
     const goTo = (id: string) => {
         const el = document.getElementById(id);
         if (el) lenis?.scrollTo(el, { duration: 1.4 });
@@ -75,6 +109,7 @@ export function Hero() {
             </div>
 
             <div className="hero-content pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-24 sm:pb-28">
+                <div className="hero-tilt">
                 <p className="hero-fade mb-3 font-mono text-sm uppercase tracking-[0.3em] text-white/60">
                     {profile.role}
                 </p>
@@ -84,7 +119,7 @@ export function Hero() {
                     play={introDone}
                     delay={0.2}
                     text={profile.firstName}
-                    className="text-[14.5vw] font-black leading-[0.85] tracking-[-0.05em] sm:text-[14vw] lg:text-[11rem]"
+                    className="solid-type text-[14.5vw] font-black leading-[0.85] tracking-[-0.05em] sm:text-[14vw] lg:text-[11rem]"
                 />
                 <RevealHeading
                     as="p"
@@ -125,8 +160,8 @@ export function Hero() {
                         </Magnetic>
                     </div>
                 </div>
+                </div>
             </div>
-
         </section>
     );
 }

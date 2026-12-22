@@ -1,5 +1,5 @@
 /**
- * The journey's ninja: a small jointed figure in real 3D, drawn on a canvas.
+ * The story's ninja: a small jointed figure in real 3D, drawn on a canvas.
  * Bones are directions in the body's own frame (x: its left, y: up the spine, z: the way it faces), so any two
  * poses can be blended without the limbs changing length. The result is turned, put in perspective, sorted by
  * depth and filled in two tones.
@@ -63,6 +63,13 @@ export type NinjaState = {
     fly: number;
     /** 0: a breeze from the right. 1: the wind of flight, straight back at the viewer. */
     wind: number;
+    /** Running, 0 to 1, and how far through the stride (in radians). */
+    run?: number;
+    stride?: number;
+    /** Somersault in the air, in degrees: a turn about the hips that leaves the ground line alone. */
+    flip?: number;
+    /** The throwing arm, in degrees from hanging down: 90 straight ahead, 180 up, more is behind. */
+    arm?: number;
 };
 
 export const ninjaAtRest = (): NinjaState => ({
@@ -111,13 +118,39 @@ const WRAP = ["#6d6066", "#c9b99f"] as const;
 const DARK = ["#1a1218", "#43303a"] as const;
 const RED = ["#7a1015", "#d8232a"] as const;
 
+/** The ninja run: leaning in, arms trailing, legs scissoring with the stride. */
+function running(stride: number): Pose {
+    const leg = (a: number): [V, V] => [
+        [0, -1, Math.sin(a) * 0.95],
+        [0, -1, Math.sin(a) * 0.5 - 0.35 - Math.max(0, Math.cos(a)) * 1.1],
+    ];
+    const [thighL, shinL] = leg(stride);
+    const [thighR, shinR] = leg(stride + Math.PI);
+    return {
+        spine: [0, 1, 0.6], head: [0, 1, 0.2],
+        armL: [0.35, -0.3, -1], foreL: [0.1, 0.05, -1], armR: [-0.35, -0.3, -1], foreR: [-0.1, 0.05, -1],
+        thighL, shinL, footL: [0, -0.35, 1], thighR, shinR, footR: [0, -0.35, 1],
+    };
+}
+
 /** Draws the ninja; `time` (seconds) keeps the headband and its breathing alive while the scroll rests. */
 export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: number) {
     const pose = {} as Pose;
     for (const b of BONES) pose[b] = unit(lerp(lerp(lerp(STAND[b], CROUCH[b], s.crouch), LEAP[b], s.leap), FLY[b], s.fly));
 
+    if (s.run) {
+        const r = running(s.stride ?? 0);
+        for (const b of BONES) pose[b] = unit(lerp(pose[b], r[b], s.run));
+    }
+    if (s.arm !== undefined) {
+        const a = s.arm * RAD;
+        pose.armR = unit([-0.12, -Math.cos(a), Math.sin(a)]);
+        const b = a + (s.arm > 120 ? 0.7 : 0.1); // the elbow folds as it winds up
+        pose.foreR = unit([-0.05, -Math.cos(b), Math.sin(b)]);
+    }
+
     const [cy, sy] = [Math.cos(s.yaw * RAD), Math.sin(s.yaw * RAD)];
-    const [cp, sp] = [Math.cos(s.pitch * RAD), Math.sin(s.pitch * RAD)];
+    let [cp, sp] = [Math.cos(s.pitch * RAD), Math.sin(s.pitch * RAD)];
     const [cs, ss] = [Math.cos(s.spin * RAD), Math.sin(s.spin * RAD)];
     const [cb, sb] = [Math.cos(s.bank * RAD), Math.sin(s.bank * RAD)];
     /** Body frame to view frame: x right, y up, z toward the viewer. */
@@ -145,6 +178,7 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
 
     const lowest = Math.min(...[...legL, ...legR].map((p) => turn(p)[1])) - 0.05;
     const oy = s.y + lowest * s.size * s.ground;
+    if (s.flip) [cp, sp] = [Math.cos((s.pitch + s.flip) * RAD), Math.sin((s.pitch + s.flip) * RAD)];
     const see = (v: V, r: number): Dot & { z: number } => {
         const k = (EYE / Math.max(0.4, EYE - v[2])) * s.size;
         return { x: s.x + v[0] * k, y: oy - v[1] * k, r: r * k, z: v[2] };

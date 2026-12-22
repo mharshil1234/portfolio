@@ -19,6 +19,8 @@ export type FlightView = {
     reveal: number;
     /** 0 to 1: how strongly the wind streaks show. */
     wind: number;
+    /** Endless: things that pass the camera come round again in the distance. */
+    loop?: boolean;
 };
 
 const FAR = 5600;
@@ -90,7 +92,11 @@ export function createFlightSky(clouds: Drift[], lanterns: Drift[], rails: Rail[
         ctx.save();
         ctx.translate(v.width / 2, v.height / 2);
         ctx.rotate((v.roll * Math.PI) / 180);
-        for (const t of things) {
+        const near = v.perspective * 0.9;
+        const shown = v.loop
+            ? things.map((t) => ({ ...t, z: ((((t.z + v.z - near) % (FAR + near)) + FAR + near) % (FAR + near)) - FAR - v.z })).sort((a, b) => a.z - b.z)
+            : things;
+        for (const t of shown) {
             const d = t.z + v.z;
             if (d < -FAR || d > v.perspective * 0.9) continue;
             const k = v.perspective / (v.perspective - d);

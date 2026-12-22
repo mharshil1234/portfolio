@@ -13,6 +13,7 @@ import { GitGraph, graphX } from "@/components/story/GitGraph";
 import { createFlightSky, type Rail } from "@/components/story/flightSky";
 import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
 import { ToriiGate } from "@/components/story/scenes";
+import { rand } from "@/components/story/stage";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MONTH_KANJI = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
@@ -26,11 +27,6 @@ const GATE_EVERY = 2;
 /** The stage's perspective: how far the camera sits in front of the screen plane. */
 const PERSPECTIVE = 900;
 
-/** Deterministic pseudo-random in [0, 1), so server and client place the clouds the same. */
-const rand = (i: number) => {
-    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
-    return x - Math.floor(x);
-};
 /** Width of the drawing of a gate landed on (the others are 400): wide enough to write a club under. */
 const WIDE_SPAN = 760;
 
