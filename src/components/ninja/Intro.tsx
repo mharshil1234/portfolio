@@ -59,7 +59,7 @@ export function Intro() {
             Object.assign(s, { floor: 1, gates: 1, embers: 0, cracks: 0 });
 
             let impact = { x: 0, y: 0 };
-            const shake = { x: 0, y: 0 };
+            const shake = { power: 0 };
             const burn = { r: 0 };
             const paintBurn = () => {
                 const at = `circle at ${impact.x}px ${impact.y}px`;
@@ -70,7 +70,10 @@ export function Intro() {
             };
             const draw = (time: number) => {
                 const { ctx, w, h } = beginFrame(canvas);
-                ctx.translate(shake.x, shake.y);
+                // a violent, quickly dying rattle: position and tilt
+                const jolt = shake.power ** 2 * h * 0.055;
+                ctx.translate(Math.sin(time * 97) * jolt, Math.cos(time * 83) * jolt);
+                ctx.rotate(Math.sin(time * 71) * shake.power ** 2 * 0.035);
                 impact = scene(ctx, w, h, s, time);
             };
             gsap.ticker.add(draw);
@@ -91,51 +94,62 @@ export function Intro() {
                 .to(at, { z: -2.2, duration: 1.5, ease: "power2.out" }, "leap")
                 .to(at, { y: 3.05, duration: 0.95, ease: "sine.out" }, "leap+=0.4")
                 .to(ninja.sword, { gripY: 1.02, gripZ: 0.02, angle: 148, heat: 1, duration: 0.42, ease: "power2.out" }, "leap+=0.05")
-                .to(cam, { tz: -2.2, ty: 2.9, dist: 3.5, duration: 0.55, ease: "power2.inOut" }, "leap")
+                .to(cam, { tz: -2.2, ty: 3.35, dist: 4, duration: 0.55, ease: "power2.inOut" }, "leap")
                 .to(cam, { az: 360, duration: 1.4, ease: "power2.inOut" }, "leap+=0.08")
                 .to(cam, { el: -20, roll: -9, duration: 0.7, ease: "sine.inOut" }, "leap+=0.05")
                 .to(cam, { el: 16, roll: 6, duration: 0.65, ease: "sine.inOut" }, "leap+=0.75")
                 .to(s, { drops: 1, duration: 0.2 }, "leap+=0.15")
                 .to(ninja, { wind: 0.3, duration: 0.5 }, "leap+=0.3");
 
-            // ---- 3. The cut: down in a blink, the blade's arc tearing after it
-            tl.addLabel("strike", "leap+=1.42")
-                .to(s, { drops: 0, duration: 0.12 }, "strike-=0.04")
-                .set(s, { trail: 1 }, "strike-=0.02")
-                .to(ninja, { yaw: end.ninja.yaw, leap: 0, kneel: 1, ground: 1, duration: 0.15, ease: "power2.in" }, "strike")
-                .to(at, { ...end.at, duration: 0.15, ease: "power3.in" }, "strike")
-                .to(ninja.sword, { gripY: end.ninja.sword.gripY, gripZ: end.ninja.sword.gripZ, angle: -90, length: end.ninja.sword.length, duration: 0.15, ease: "power1.in" }, "strike")
-                .to(cam, { tx: 0, ty: 0.75, tz: 0, dist: 3.4, el: 5, roll: 0, duration: 0.16, ease: "power2.in" }, "strike");
+            // ---- 3. The cut: a last draw back at the top, then down in a blink, the blade's arc tearing after it
+            tl.addLabel("strike", "leap+=1.62")
+                .to(ninja.sword, { angle: 196, gripY: 0.98, gripZ: -0.12, duration: 0.24, ease: "power2.out" }, "strike-=0.24")
+                .to(at, { y: 3.4, duration: 0.24, ease: "power2.out" }, "strike-=0.24")
+                .to(cam, { ty: 3.7, dist: 4.5, duration: 0.24, ease: "power2.out" }, "strike-=0.24")
+                .to(s, { drops: 0, duration: 0.1 }, "strike-=0.04")
+                .set(s, { trail: 1 }, "strike-=0.01")
+                .to(ninja, { yaw: end.ninja.yaw, leap: 0, kneel: 1, ground: 1, duration: 0.12, ease: "power2.in" }, "strike")
+                .to(at, { ...end.at, duration: 0.12, ease: "power3.in" }, "strike")
+                .to(ninja.sword, { gripY: end.ninja.sword.gripY, gripZ: end.ninja.sword.gripZ, angle: -90, length: end.ninja.sword.length, duration: 0.12, ease: "power1.in" }, "strike")
+                .to(cam, { tx: 0, ty: 0.62, tz: 0, dist: 2.7, el: 3, roll: -7, duration: 0.13, ease: "power3.in" }, "strike");
 
-            // ---- 4. Impact: the page inverts for an instant and time stops
-            tl.addLabel("impact", "strike+=0.17")
-                .set(overlay, { filter: "invert(1) grayscale(1) contrast(1.6)" }, "impact")
-                .set(overlay, { filter: "none" }, "impact+=0.09")
-                .set(s, { trail: 0 }, "impact")
-                .addLabel("hit", "impact+=0.1");
+            // ---- 4. Impact: time stops dead on two stark frames, every line pointing at the blade
+            tl.addLabel("impact", "strike+=0.13")
+                .set(s, { trail: 0, lines: 1, cracks: 0.35, flare: 0.5 }, "impact")
+                .set(overlay, { filter: "invert(1) grayscale(1) contrast(1.8)" }, "impact")
+                .set(cam, { dist: 2.35, roll: 5 }, "impact+=0.1")
+                .set(overlay, { filter: "grayscale(1) contrast(3)" }, "impact+=0.1")
+                .set(overlay, { filter: "none" }, "impact+=0.2")
+                .addLabel("hit", "impact+=0.2");
 
-            // ---- 5. Release: the ground breaks open toward us, and the camera falls back to the closing shot
-            tl.fromTo(".flash", { opacity: 0.85 }, { opacity: 0, duration: 0.4, ease: "power2.out", immediateRender: false }, "hit")
-                .fromTo(s, { burst: 0 }, { burst: 1.9, duration: 1.7, ease: "power1.out", immediateRender: false }, "hit")
-                .to(s, { cracks: 1, duration: 0.5, ease: "power3.out" }, "hit")
+            // ---- 5. Release: the ground heaves and bursts toward us, hangs a moment in slow motion, then comes down
+            // while a wave runs out through the floor and the gates; the camera is thrown back to the closing shot
+            tl.fromTo(".flash", { opacity: 0.9 }, { opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, "hit")
+                .fromTo(s, { burst: 0 }, { burst: 0.36, duration: 0.16, ease: "power2.out", immediateRender: false }, "hit")
+                .to(s, { burst: 0.62, duration: 0.55, ease: "none" }, "hit+=0.16")
+                .to(s, { burst: 1.9, duration: 0.95, ease: "power1.in" }, "hit+=0.71")
+                .to(s, { lines: 0, duration: 0.3, ease: "power2.out" }, "hit")
+                .to(s, { flare: 1, duration: 0.07, ease: "power2.out" }, "hit")
+                .to(s, { flare: 0, duration: 0.95, ease: "power2.in" }, "hit+=0.12")
+                .to(s, { heave: 1, duration: 0.14, ease: "back.out(2.2)" }, "hit")
+                .to(s, { heave: 0, duration: 0.6, ease: "power2.in" }, "hit+=0.7")
+                .to(s, { cracks: 1, duration: 0.4, ease: "power3.out" }, "hit")
                 .to(s, { embers: 1, duration: 0.5 }, "hit+=0.1")
-                .to(
-                    shake,
-                    { keyframes: [{ x: -22, y: 12 }, { x: 18, y: -13 }, { x: -12, y: 8 }, { x: 7, y: -4 }, { x: -3, y: 2 }, { x: 0, y: 0 }], duration: 0.5 },
-                    "hit",
-                )
-                .to(cam, { ...end.cam, az: 360, duration: 1.05, ease: "power3.inOut" }, "hit+=0.08")
-                .to(s, { gates: 0, floor: 0, duration: 0.8 }, "hit+=0.35")
-                .to(ninja, { wind: 0, duration: 0.6 }, "hit")
+                .fromTo(shake, { power: 1 }, { power: 0, duration: 1, ease: "power2.out", immediateRender: false }, "hit")
+                .to(cam, { dist: 5.4, ty: 0.9, el: 13, roll: -3, duration: 0.6, ease: "expo.out" }, "hit")
+                .to(cam, { ...end.cam, az: 360, duration: 0.95, ease: "power2.inOut" }, "hit+=0.62")
+                .to(s, { gates: 0, floor: 0, duration: 0.7 }, "hit+=0.95")
+                .to(ninja, { wind: 1, duration: 0.08 }, "hit")
+                .to(ninja, { wind: 0, duration: 0.8, ease: "power1.inOut" }, "hit+=0.5")
                 .fromTo(
                     ".stamp",
                     { z: 1100, rotationX: -70, rotationZ: -40, opacity: 0, transformPerspective: 1200 },
                     { z: 0, rotationX: 0, rotationZ: 0, opacity: 1, duration: 0.32, ease: "power3.in" },
-                    "hit+=0.72",
+                    "hit+=1.25",
                 );
 
             // Paper burns away from the blade
-            tl.addLabel("burn", "hit+=1.3")
+            tl.addLabel("burn", "hit+=1.85")
                 .to(burn, { r: () => Math.hypot(innerWidth, innerHeight) + 80, duration: 1.1, ease: "power2.in", onUpdate: paintBurn }, "burn+=0.01")
                 .to(".skip", { opacity: 0, duration: 0.2 }, "burn");
 
