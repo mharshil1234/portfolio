@@ -295,7 +295,7 @@ export function RooftopGround() {
     return (
         <div
             className="story-only pointer-events-none relative z-10 -mt-px hidden h-[70vh] md:block"
-            style={{ background: `linear-gradient(to bottom, ${SILHOUETTE} 45%, transparent)` }}
+            style={{ background: `linear-gradient(to bottom, ${SILHOUETTE}, ${SILHOUETTE}d9 22%, ${SILHOUETTE}80 48%, ${SILHOUETTE}2e 74%, transparent)` }}
             aria-hidden
         />
     );

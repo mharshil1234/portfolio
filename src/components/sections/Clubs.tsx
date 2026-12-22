@@ -242,10 +242,14 @@ function JourneyFlight() {
                 const nj = ninjaAtRest();
 
                 let sky: ReturnType<typeof createFlightSky>;
+                let horizon: CanvasGradient;
                 const measure = () => {
                     const [w, h] = [W(), H()];
                     skyCanvas.width = w;
                     skyCanvas.height = h;
+                    horizon = skyCtx.createLinearGradient(0, h * 0.72, 0, h);
+                    horizon.addColorStop(0, "rgba(0,0,0,0)");
+                    horizon.addColorStop(1, "#000");
                     const ratio = Math.min(2, window.devicePixelRatio || 1);
                     ninjaCanvas.width = w * ratio;
                     ninjaCanvas.height = h * ratio;
@@ -332,6 +336,11 @@ function JourneyFlight() {
 
                     skyCtx.clearRect(0, 0, w, h);
                     sky(skyCtx, { width: w, height: h, perspective: PERSPECTIVE, x, y, z: cam.z, roll, reveal: cam.reveal, wind: cam.wind });
+                    skyCtx.globalCompositeOperation = "destination-out";
+                    skyCtx.globalAlpha = 1;
+                    skyCtx.fillStyle = horizon;
+                    skyCtx.fillRect(0, h * 0.72, w, h * 0.28);
+                    skyCtx.globalCompositeOperation = "source-over";
 
                     const ratio = ninjaCanvas.width / w;
                     ninjaCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -518,9 +527,10 @@ function JourneyFlight() {
 
     return (
         <div ref={root} className="journey story-only story-motion-only relative hidden h-screen overflow-hidden md:block" style={{ perspective: PERSPECTIVE }}>
-            {/* first light at the far end of the path, growing as it gets nearer */}
+            {/* first light at the far end of the path, growing as it gets nearer. (It and the sky fade out at the bottom, so
+                there is no edge between them and the next chapter's.) */}
             <div
-                className="jt-glow pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_65%_at_50%_52%,rgba(255,190,110,0.62),rgba(232,104,52,0.34)_38%,rgba(110,36,48,0.2)_68%,transparent)] opacity-0"
+                className="jt-glow pointer-events-none absolute inset-0 [mask-image:linear-gradient(#000_72%,transparent)] bg-[radial-gradient(ellipse_60%_65%_at_50%_52%,rgba(255,190,110,0.62),rgba(232,104,52,0.34)_38%,rgba(110,36,48,0.2)_68%,transparent)] opacity-0"
                 aria-hidden
             />
             <canvas className="jt-sky pointer-events-none absolute inset-0 h-full w-full" aria-hidden />

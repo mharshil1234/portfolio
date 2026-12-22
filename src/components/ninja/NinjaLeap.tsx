@@ -189,14 +189,15 @@ export function NinjaLeap() {
                 /**
                  * Off again: `c` is how far (in screens) the next chapter card is past the top of the screen, `c0` where
                  * it takes off, and `lines` how many lines that card says before its gate arrives (the ninja goes through
-                 * with it). `hop`: up out of the frame for a while, off what is there to read.
+                 * with it). `hop`: straight up out of the frame for a while, clear of what is there to read, in front of the section
+                 * or behind it.
                  */
                 const GATHER = 0.12;
                 const beat = (c: number, c0: number, lines: number) => {
                     const end = lines > 1 ? 0.52 : 0.09;
                     return along(c, [[c0 - GATHER, 0.04], [c0, 0.16], [c0 + 0.26, 0.42], [end - (lines > 1 ? 0.7 : 0.47), 0.8], [end - (lines > 1 ? 0.4 : 0.24), 1.12], [end, 1.5], [end + 0.04, 1.56]]);
                 };
-                const goOn = (u: number, since: number, at: Spot, from: { yaw: number; crouch?: number; arm?: number; hop?: boolean }, W: number, H: number, side: 1 | -1): NinjaState => {
+                const goOn = (u: number, since: number, at: Spot, from: { yaw: number; crouch?: number; arm?: number; hop?: "over" | "behind" }, W: number, H: number, side: 1 | -1): NinjaState => {
                     // (what it stood on scrolls away; the leap starts from where it was)
                     const n = flight(u, { ...at, y: at.y + Math.max(0, since) * H, yaw: from.yaw, tilt: 0 }, W, H, side);
                     if (from.hop) {
@@ -247,7 +248,7 @@ export function NinjaLeap() {
                             const u = beat(c, c0, lines);
                             n = goOn(u, c - c0, at, from, W, H, side);
                             alpha = fade(u);
-                            front = !from.hop || u > 0.7;
+                            front = from.hop !== "behind" || u > 0.7;
                         };
 
                         if (toJourney < 1) {
@@ -261,7 +262,7 @@ export function NinjaLeap() {
                             const c0 = toJourney + hold.getBoundingClientRect().bottom / H - (perch ? LEAVES_AT.perched : LEAVES_AT.beside);
                             const { arm } = stops.training;
                             const pose = perch ? { yaw: PERCH.yaw, crouch: PERCH.crouch, arm } : { yaw: THROWER.yaw, arm };
-                            if (toJourney > c0 - GATHER) leave(toJourney, c0, 2, at, { ...pose, hop: true }, 1);
+                            if (toJourney > c0 - GATHER) leave(toJourney, c0, 2, at, { ...pose, hop: "behind" }, 1);
                             else {
                                 const g0 = perch ? 1.1 : 1.65;
                                 const p = land(g, g0, perch ? 0.5 : 0.97);
@@ -276,7 +277,7 @@ export function NinjaLeap() {
                             const at = { x: r.left + r.width / 2 + x - W / 2, y: r.top + r.height / 2 + y - H / 2, size };
                             if (toMissions > -0.97 - GATHER) {
                                 // (still held in place until -1)
-                                if (toMissions > -0.99) leave(toMissions, -0.87, 1, at, { yaw }, -1);
+                                if (toMissions > -0.99) leave(toMissions, -0.87, 1, at, { yaw, hop: "over" }, -1);
                                 else path = true;
                             } else {
                                 const p = land(at.y / H + 0.5, 1.68, 0.98);
@@ -290,7 +291,7 @@ export function NinjaLeap() {
                             const g = at.y / H + 0.5;
                             const gone = toTower > -1.75; // the missions have let go of the screen
                             const c0 = toTower + g - 0.62;
-                            if (gone && toTower > c0 - GATHER) leave(toTower, c0, 2, at, { yaw }, 1);
+                            if (gone && toTower > c0 - GATHER) leave(toTower, c0, 2, at, { yaw, hop: "behind" }, 1);
                             else {
                                 const p = land(g, 1.55, 0.96);
                                 missions = p === 1;

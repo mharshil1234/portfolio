@@ -153,8 +153,8 @@ export function Sky() {
             {/* Moon (the rig is what the Contact finale moves and zooms; the moon inside rises with the page) */}
             <div className="sky-moon-rig absolute right-[9vw] top-[9vh]">
             <div className="sky-moon relative opacity-0">
-                <div className="sky-moon-glow absolute -inset-24 rounded-full bg-[radial-gradient(circle,rgba(255,236,200,0.18),transparent_65%)]" />
-                <div className="relative h-24 w-24 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff8e6,#f1e2c0_55%,#cdb88f)] shadow-[0_0_60px_rgba(255,236,200,0.35)] sm:h-32 sm:w-32">
+                <div className="sky-moon-glow absolute -inset-24 rounded-full bg-[radial-gradient(closest-side,rgba(255,236,200,0.42)_38%,rgba(255,236,200,0.2)_52%,rgba(255,236,200,0.07)_74%,transparent)]" />
+                <div className="relative h-24 w-24 rounded-full bg-[radial-gradient(circle_at_35%_35%,#fff8e6,#f1e2c0_55%,#cdb88f)] sm:h-32 sm:w-32">
                     <span className="absolute left-[22%] top-[30%] h-4 w-5 rounded-full bg-[#d9c79f]/60" />
                     <span className="absolute left-[55%] top-[55%] h-6 w-6 rounded-full bg-[#d9c79f]/50" />
                     <span className="absolute left-[58%] top-[22%] h-2.5 w-2.5 rounded-full bg-[#d9c79f]/60" />

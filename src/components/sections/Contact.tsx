@@ -126,7 +126,8 @@ export function Contact() {
                 const seg = (p: number, a: number, b: number) => gsap.utils.clamp(0, 1, (p - a) / (b - a));
 
                 const ZOOM = 2.6; // the ninja
-                const MOON_ZOOM = 4.2;
+                // the moon: no taller than leaves room for the last line above it
+                const moonZoom = () => Math.min(4.2, (window.innerHeight * 0.54) / moon.offsetWidth);
                 const cam = { tx: 0, ty: 0, mx: 0, my: 0 };
                 const centre = (el: Element) => {
                     const r = el.getBoundingClientRect();
@@ -143,24 +144,29 @@ export function Contact() {
                     const n = { x: f.x - cam.tx, y: f.y - cam.ty };
                     const m0 = centre(moon);
                     const m = { x: m0.x - cam.mx, y: m0.y - cam.my };
+                    // once the hold is over and the footer comes in, the whole picture rises with the page, a little less
+                    // than the footer does so the last line keeps its room at the top
+                    const past = Math.min(0, sec.getBoundingClientRect().bottom - H);
+                    const lift = Math.min(-past * 0.5, H * 0.05);
+                    const rise = past + lift;
                     cam.tx = (W / 2 - n.x) * e;
-                    cam.ty = (H * 0.64 - n.y) * e;
+                    cam.ty = (H * 0.64 + rise - n.y) * e;
                     cam.mx = (W / 2 - m.x) * e;
-                    cam.my = (H * 0.5 - m.y) * e;
+                    cam.my = (H * 0.5 + rise - m.y) * e;
                     gsap.set(tower, { x: cam.tx, y: cam.ty, scale: 1 + (ZOOM - 1) * e, transformOrigin: "50% 20%" });
                     gsap.set(rig, {
                         x: cam.mx,
                         y: cam.my,
-                        scale: 1 + (MOON_ZOOM - 1) * e,
+                        scale: 1 + (moonZoom() - 1) * e,
                         transformOrigin: "50% 50%",
                         filter: `brightness(${1 + 0.18 * e})`,
                     });
                     gsap.set(content, { autoAlpha: 1 - gsap.utils.clamp(0, 1, p / 0.3) });
-                    ending(raw);
+                    ending(raw, rise, lift);
                 };
 
                 /** The ending's beats, at `raw` progress through the whole hold. */
-                const ending = (raw: number) => {
+                const ending = (raw: number, rise: number, lift: number) => {
                     // the look back: eyes open toward the camera, with a glint
                     const look = seg(raw, CAM + 0.06, CAM + 0.14);
                     gsap.set(eyes, { opacity: look, attr: { "stroke-width": 1.2 + 0.8 * Math.sin(Math.PI * look) } });
@@ -170,13 +176,13 @@ export function Contact() {
                     if (line > 0) {
                         const top = moon.getBoundingClientRect().top;
                         const h = words.offsetHeight;
-                        const above = top - h - 28 >= 12;
-                        words.style.top = `${above ? top - h - 28 : top + 36}px`;
+                        const above = top - rise - h - 28 >= 12; // (settled while held, not changed by the footer coming in)
+                        words.style.top = `${(above ? top - h - 28 : top + 36) - finale.getBoundingClientRect().top}px`;
                         words.style.color = above ? "" : "#14110f";
                         words.style.textShadow = above ? "" : "none";
                     }
                     gsap.set(words, { autoAlpha: line, y: -12 * (1 - line) });
-                    gsap.set(ways, { autoAlpha: seg(raw, CAM + 0.27, CAM + 0.34) });
+                    gsap.set(ways, { autoAlpha: seg(raw, CAM + 0.27, CAM + 0.34), y: lift });
                 };
 
                 finaleHold.current = ScrollTrigger.create({
@@ -188,7 +194,18 @@ export function Contact() {
                     onRefresh: (self) => apply(self.progress),
                 });
 
+                const hold = finaleHold.current;
+                // and on through the footer, until the very end of the page
+                const outro = ScrollTrigger.create({ start: () => hold.end, end: "max", onUpdate: () => hold.progress === 1 && apply(1) });
+                // the moon may still be on its way up (after a jump to the end of the page), so keep it framed at rest too
+                const follow = () => {
+                    if (hold.progress > 0) apply(hold.progress);
+                };
+                gsap.ticker.add(follow);
+
                 return () => {
+                    gsap.ticker.remove(follow);
+                    outro.kill();
                     gsap.set([tower, rig], { clearProps: "transform,filter" });
                     gsap.set(content, { clearProps: "opacity,visibility" });
                     gsap.set(eyes, { clearProps: "all" });
