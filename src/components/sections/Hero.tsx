@@ -31,11 +31,13 @@ export function Hero() {
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
-                // Scroll away: the content tips back into the distance
+                // Scroll away: the content drifts back, flat, and fades
                 const tl = gsap.timeline({
                     scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
                 });
-                tl.to(".hero-content", { yPercent: -30, z: -700, rotationX: 48, transformPerspective: 1000, transformOrigin: "50% 100%", opacity: 0, ease: "none", duration: 1 }, 0);
+                // (the perspective is set, not tweened: growing it from nothing crushes the name in the first few pixels)
+                gsap.set(".hero-content", { transformPerspective: 1000, transformOrigin: "50% 60%" });
+                tl.to(".hero-content", { z: -260, ease: "none", duration: 1 }, 0).to(".hero-content", { opacity: 0, ease: "none", duration: 0.6 }, 0.1);
                 // the ninja sinks and grows (in story mode it leaps off instead: see NinjaLeap)
                 if (!story) tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
             });

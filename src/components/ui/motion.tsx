@@ -35,11 +35,12 @@ export function RevealHeading({
                     gsap.set(".rh-char", { yPercent: 115, rotate: 8 });
                     return;
                 }
+                // (perspective is set, not tweened: shrinking to nothing, it would bend the letters)
+                gsap.set(".rh-char", { transformPerspective: 500 });
                 gsap.from(".rh-char", {
                     yPercent: 115,
                     rotate: 8,
                     rotationX: -80,
-                    transformPerspective: 500,
                     duration: 0.9,
                     ease: "expo.out",
                     stagger: 0.025,
@@ -134,11 +135,11 @@ export function Stagger({
         () => {
             const mm = gsap.matchMedia();
             mm.add(MOTION_OK, () => {
+                gsap.set(".reveal", { transformPerspective: 800 });
                 gsap.from(".reveal", {
                     y,
                     opacity: 0,
                     rotationX: -55,
-                    transformPerspective: 800,
                     transformOrigin: "50% 0%",
                     duration: 0.9,
                     ease: "expo.out",

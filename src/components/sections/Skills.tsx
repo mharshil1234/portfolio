@@ -212,8 +212,9 @@ function WeaponScroll({ group, index }: { group: (typeof skills)[number]; index:
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
                 const body = ref.current!.querySelector<HTMLElement>(".scroll-body")!;
+                gsap.set(ref.current, { transformPerspective: 900 });
                 gsap.timeline({ scrollTrigger: { trigger: ref.current, start: "top 85%" }, delay: index * 0.12 })
-                    .from(ref.current, { rotationX: -82, z: -260, transformPerspective: 900, transformOrigin: "50% 0%", duration: 1.3, ease: "back.out(1.4)" }, 0)
+                    .from(ref.current, { rotationX: -82, z: -260, transformOrigin: "50% 0%", duration: 1.3, ease: "back.out(1.4)" }, 0)
                     .from(".scroll-body", { clipPath: "inset(0% 0% 100% 0%)", duration: 0.9, ease: "power3.inOut" }, 0)
                     .from(".scroll-bottom", { y: () => -body.offsetHeight, duration: 0.9, ease: "power3.inOut" }, 0)
                     .from(".scroll-item", { opacity: 0, y: 8, stagger: 0.03, duration: 0.3 }, 0.5);
