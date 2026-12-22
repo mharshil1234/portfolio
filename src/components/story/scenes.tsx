@@ -2,6 +2,7 @@
 
 import { useRef, type RefObject } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
+import { rand } from "./stage";
 
 /**
  * Story-mode backdrops, one per chapter. All are decorative silhouettes in the same ink as the sky's
@@ -88,7 +89,7 @@ export function OriginScene() {
     );
 
     return (
-        <div ref={ref} className="origin-scene story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_55%,transparent_92%)] md:block" aria-hidden>
+        <div ref={ref} className="origin-scene story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_88%,transparent)] md:block" aria-hidden>
             <svg viewBox="0 0 1440 420" preserveAspectRatio="xMaxYMax slice" className="origin-svg absolute inset-x-0 bottom-0 h-[55%] w-full overflow-visible">
                 <defs>
                     <radialGradient id="origin-sun-g">
@@ -96,12 +97,17 @@ export function OriginScene() {
                         <stop offset="0.45" stopColor="#c4161c" stopOpacity="0.18" />
                         <stop offset="1" stopColor="#c4161c" stopOpacity="0" />
                     </radialGradient>
+                    <linearGradient id="origin-sun-face" x1="0" x2="0" y1="0" y2="1">
+                        <stop offset="0" stopColor="#ffd08a" />
+                        <stop offset="0.55" stopColor="#ff8a45" />
+                        <stop offset="1" stopColor="#d8402c" />
+                    </linearGradient>
                 </defs>
                 {/* the low sun: lowered toward the ridge by the scroll, then set behind the cliff by the push-in */}
                 <g className="origin-sunset">
                     <g className="origin-sun">
                         <circle className="origin-sun-glow" cx="1290" cy="250" r="190" fill="url(#origin-sun-g)" />
-                        <circle cx="1290" cy="250" r="62" fill="#ff8a3d" opacity="0.35" />
+                        <circle cx="1290" cy="250" r="62" fill="url(#origin-sun-face)" />
                     </g>
                 </g>
 
@@ -222,37 +228,89 @@ function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
     return d;
 }
 
-/** A vermilion gate. `span` widens the opening; the legs and roof keep their proportions. */
+/**
+ * A vermilion gate: lacquered timber lit from the upper left, a straw rope with paper streamers across it, black footings.
+ * `span` widens the opening; the legs and roof keep their proportions.
+ */
 export function ToriiGate({ className = "", span = 400 }: { className?: string; span?: number }) {
     const w = span;
     const paint = `torii-${w}`;
+    // the rope hangs between the legs; streamers where it sags
+    const [l, r, sag] = [101, w - 101, 14];
+    const rope = (t: number) => ({ x: Math.round(l + (r - l) * t), y: Math.round(119 + sag * 4 * t * (1 - t)) });
+    const streamers = w > 500 ? [0.12, 0.29, 0.71, 0.88] : [0.2, 0.8];
     return (
         <svg viewBox={`0 0 ${w} 360`} className={className} aria-hidden>
             <defs>
+                {/* round legs: a highlight down the lit side, a thread of cool light on the far edge */}
                 <linearGradient id={paint} x1="0" x2="1">
-                    <stop offset="0" stopColor="#d23a2a" />
-                    <stop offset="0.45" stopColor="#97161a" />
-                    <stop offset="1" stopColor="#3f080c" />
+                    <stop offset="0" stopColor="#7a1416" />
+                    <stop offset="0.24" stopColor="#f2543a" />
+                    <stop offset="0.42" stopColor="#c42a22" />
+                    <stop offset="0.86" stopColor="#4a090e" />
+                    <stop offset="1" stopColor="#8a3a48" />
                 </linearGradient>
                 <linearGradient id={`${paint}-beam`} x1="0" x2="0" y1="0" y2="1">
-                    <stop offset="0" stopColor="#d8402c" />
-                    <stop offset="1" stopColor="#6d0f14" />
+                    <stop offset="0" stopColor="#ff7350" />
+                    <stop offset="0.16" stopColor="#d8382a" />
+                    <stop offset="0.7" stopColor="#96191a" />
+                    <stop offset="1" stopColor="#4a090e" />
+                </linearGradient>
+                <linearGradient id={`${paint}-roof`} x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor="#3a3548" />
+                    <stop offset="0.35" stopColor="#1b1824" />
+                    <stop offset="1" stopColor="#0a090e" />
+                </linearGradient>
+                <linearGradient id={`${paint}-shade`} x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor="#14040a" stopOpacity="0.75" />
+                    <stop offset="1" stopColor="#14040a" stopOpacity="0" />
                 </linearGradient>
             </defs>
             {[78, w - 102].map((x) => (
                 <g key={x}>
                     <path d={`M${x + 2} 58 L${x + 22} 58 L${x + 25} 360 L${x - 1} 360 Z`} fill={`url(#${paint})`} />
+                    {/* grain, and the shadows the beams throw */}
+                    <path d={`M${x + 9} 118 L${x + 8} 210 M${x + 15} 150 L${x + 16} 320 M${x + 6} 230 L${x + 5} 318 M${x + 19} 116 L${x + 20} 190`} stroke="#3a070b" strokeOpacity="0.4" strokeWidth="0.7" fill="none" />
+                    <rect x={x + 2} y="70" width="20.4" height="16" fill={`url(#${paint}-shade)`} />
+                    <rect x={x + 1.4} y="113" width="21.4" height="20" fill={`url(#${paint}-shade)`} />
                     <path d={`M${x - 3} 326 L${x + 27} 326 L${x + 28} 360 L${x - 4} 360 Z`} fill="#0b0a10" />
+                    <path d={`M${x - 3} 326.5 H${x + 27}`} stroke="#c9973f" strokeWidth="1.6" />
                 </g>
             ))}
             <rect x="46" y="96" width={w - 92} height="17" fill={`url(#${paint}-beam)`} />
+            {/* the wedges that lock the beam into the legs */}
+            {[72, 101, w - 109, w - 80].map((x) => (
+                <path key={x} d={`M${x} 92 h8 l-1 8 h-6 Z`} fill="#c8352a" stroke="#4a090e" strokeWidth="0.6" />
+            ))}
+            {[46, w - 50].map((x) => (
+                <rect key={x} x={x} y="96" width="4" height="17" fill="#c9973f" />
+            ))}
             <rect x={w / 2 - 12} y="58" width="24" height="40" fill="#6d0f14" />
             <path d={`M24 54 Q${w / 2} 40 ${w - 24} 54 L${w - 28} 70 Q${w / 2} 58 28 70 Z`} fill={`url(#${paint}-beam)`} />
-            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26 L${w - 14} 54 Q${w / 2} 38 14 54 Z`} fill="#14121a" />
-            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26`} fill="none" stroke="rgba(255,214,160,0.55)" strokeWidth="1.5" />
+            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26 L${w - 14} 54 Q${w / 2} 38 14 54 Z`} fill={`url(#${paint}-roof)`} />
+            <path d={`M14 54 Q${w / 2} 38 ${w - 14} 54`} fill="none" stroke="#c9973f" strokeWidth="1.4" />
+            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26`} fill="none" stroke="#ffdca6" strokeOpacity="0.85" strokeWidth="1.8" />
+            {/* the rope: twisted straw, drawn as a cord with its strands across it */}
+            <path d={`M${l} 119 Q${w / 2} ${119 + sag * 2} ${r} 119`} fill="none" stroke="#5d4524" strokeWidth="7.5" />
+            <path d={`M${l} 118.4 Q${w / 2} ${118.4 + sag * 2} ${r} 118.4`} fill="none" stroke="#d8b878" strokeWidth="5" strokeDasharray="4.4 1.4" />
+            {streamers.map((t) => {
+                const { x, y } = rope(t);
+                return <path key={t} d={`M${x - 3} ${y + 2} h7 l3 9 h-6 l4 9 h-6 l4 10 h-8 l-3 -10 h4 l-4 -9 h5 Z`} fill="#f4eee0" stroke="#a89c84" strokeWidth="0.5" />;
+            })}
         </svg>
     );
 }
+
+/** Lit windows in the village: a few to each house, some dark. */
+const WINDOWS = VILLAGE.flatMap(([x, w, h, tiers], i) => {
+    const across = Math.max(2, Math.round(w / 34));
+    return Array.from({ length: across * tiers }, (_, k) => {
+        const tier = Math.floor(k / across);
+        const inset = tier ? w * (0.2 + tier * 0.1) : w * 0.18;
+        const y = tier ? 300 - h * 0.45 - (tier * h * 0.55) / tiers + 8 : 300 - h * 0.36;
+        return { x: Math.round(x + inset + ((w - inset * 2) * ((k % across) + 0.5)) / across), y: Math.round(y), tier, on: rand(i * 31 + k) > 0.38, warm: Math.round(rand(i * 17 + k + 300) * 10) / 10 };
+    }).filter((n) => n.on);
+});
 
 /**
  * Chapter IV: a rooftop run. Two skyline layers (castle towers far away, a solid roof line up close)
@@ -269,8 +327,21 @@ export function RooftopScene() {
             <div className="roof-far absolute bottom-[10vh] left-0 flex h-[38vh] w-[250vw]">
                 {[0, 1, 2].map((i) => (
                     <svg key={i} viewBox="0 0 1440 300" preserveAspectRatio="none" className="h-full w-[84vw] shrink-0">
-                        <path d={far} fill="none" stroke="rgba(255,236,200,0.07)" strokeWidth="3" />
-                        <path d={far} fill="#0a0d19" />
+                        <defs>
+                            <radialGradient id="window-glow">
+                                <stop offset="0" stopColor="#ff9d4a" stopOpacity="0.5" />
+                                <stop offset="1" stopColor="#ff9d4a" stopOpacity="0" />
+                            </radialGradient>
+                        </defs>
+                        <path d={far} fill="none" stroke="rgba(150,190,240,0.28)" strokeWidth="3" />
+                        <path d={far} fill="#0a0f20" />
+                        {WINDOWS.map((n) => (
+                            <g key={`${n.x}-${n.y}`} opacity={(5 + Math.round(n.warm * 5)) / 10}>
+                                <ellipse cx={n.x} cy={n.y + 5} rx="17" ry="16" fill="url(#window-glow)" />
+                                <rect x={n.x - 4} y={n.y} width="8" height={n.tier ? 7 : 11} fill={n.warm > 0.5 ? "#ffc870" : "#ff9d4a"} />
+                                <path d={`M${n.x} ${n.y} v${n.tier ? 7 : 11}`} stroke="#3a1a0a" strokeWidth="1" />
+                            </g>
+                        ))}
                     </svg>
                 ))}
             </div>
@@ -334,6 +405,17 @@ export function EpilogueScene() {
                     <path d="M62 432 L62 330 L198 330 L198 432 Z" />
                     <path d="M84 294 L84 210 L176 210 L176 294 Z" />
                 </g>
+                {/* somebody is home */}
+                {[
+                    [100, 236, 14, 24], [146, 236, 14, 24],
+                    [82, 360, 16, 28], [122, 360, 16, 28], [162, 360, 16, 28],
+                    [66, 510, 20, 34], [120, 510, 20, 34], [174, 510, 20, 34],
+                ].map(([x, y, w, h]) => (
+                    <g key={`${x}-${y}`}>
+                        <rect x={x} y={y} width={w} height={h} fill="#ffb45e" opacity="0.85" />
+                        <path d={`M${x + w / 2} ${y} v${h} M${x} ${y + h / 2} h${w}`} stroke="#2a1208" strokeWidth="2" />
+                    </g>
+                ))}
                 {/* roofs catch the moonlight on their top edges */}
                 <g fill={SILHOUETTE} stroke={rim} strokeWidth="2">
                     <path d="M8 476 C40 470 70 440 130 432 C190 440 220 470 252 476 L236 488 L24 488 Z" />

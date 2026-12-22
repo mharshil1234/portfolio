@@ -9,6 +9,7 @@ import { Skills } from "@/components/sections/Skills";
 import { Clubs } from "@/components/sections/Clubs";
 import { Projects } from "@/components/sections/Projects";
 import { Contact } from "@/components/sections/Contact";
+import { QuietSky } from "@/components/story/QuietSky";
 import { Sky } from "@/components/story/Sky";
 import { ChapterCard } from "@/components/story/ChapterCard";
 import { RooftopGround } from "@/components/story/scenes";
@@ -26,6 +27,7 @@ function Divider({ flip }: { flip?: boolean }) {
 export default function Home() {
     return (
         <>
+            <QuietSky />
             <div className="ambient classic-only" aria-hidden />
             <Sky />
             <div className="grain" aria-hidden />

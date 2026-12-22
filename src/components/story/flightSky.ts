@@ -1,3 +1,5 @@
+import { cloudSprites } from "./paint";
+
 /** The sky flown through in the journey: clouds, lanterns, branch lines and wind streaks in perspective, on one canvas. */
 export type Drift = { x: number; y: number; z: number; w: number };
 
@@ -37,23 +39,7 @@ function sprite(w: number, h: number, paint: (c: CanvasRenderingContext2D) => vo
 }
 
 export function createFlightSky(clouds: Drift[], lanterns: Drift[], rails: Rail[], rand: (i: number) => number) {
-    // a few soft puffs overlapping, so a cloud has a shape instead of being one round blur
-    const puffs = [0, 1, 2].map((kind) =>
-        sprite(512, 220, (c) => {
-            for (let i = 0; i < 30; i++) {
-                const t = rand(kind * 40 + i);
-                const r = 22 + rand(kind * 40 + i + 500) * 46;
-                const x = 90 + t * 332;
-                const y = 128 - Math.sin(t * Math.PI) * 44 * rand(kind * 40 + i + 700);
-                const g = c.createRadialGradient(x, y - r * 0.2, 0, x, y, r);
-                g.addColorStop(0, "rgba(206,208,226,0.2)");
-                g.addColorStop(0.55, "rgba(150,156,190,0.09)");
-                g.addColorStop(1, "rgba(120,128,170,0)");
-                c.fillStyle = g;
-                c.fillRect(x - r, y - r, r * 2, r * 2);
-            }
-        }),
-    );
+    const puffs = cloudSprites();
     const lantern = sprite(200, 200, (c) => {
         const glow = c.createRadialGradient(100, 100, 0, 100, 100, 100);
         glow.addColorStop(0, "rgba(255,140,60,0.6)");

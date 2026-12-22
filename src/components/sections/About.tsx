@@ -126,7 +126,7 @@ export function About() {
                         // lift the scene's fade-out mask as the ninja comes up into the frame, keeping a soft fade
                         // along the bottom of the screen so that, when the section scrolls away, the zoomed cliff
                         // and sun glow melt into the sky instead of ending in a hard line
-                        const m = `linear-gradient(to bottom, #000 calc(${55 + 45 * e}% - ${30 * e}vh), transparent calc(${92 + 8 * e}% - ${2 * e}vh))`;
+                        const m = `linear-gradient(to bottom, #000 calc(${88 + 12 * e}% - ${30 * e}vh), transparent calc(100% - ${2 * e}vh))`;
                         scene.style.maskImage = m;
                         scene.style.webkitMaskImage = m;
                         // the sun sinks behind the cliff with the camera, gone below the ridge as the eyes open;
