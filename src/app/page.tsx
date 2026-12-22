@@ -2,12 +2,14 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Intro } from "@/components/ninja/Intro";
 import { BrushDivider, InkDefs, ShurikenThrower } from "@/components/ui/ninja";
+import { NinjaLeap } from "@/components/ninja/NinjaLeap";
 import { Hero } from "@/components/sections/Hero";
 import { About } from "@/components/sections/About";
 import { Skills } from "@/components/sections/Skills";
 import { Clubs } from "@/components/sections/Clubs";
 import { Projects } from "@/components/sections/Projects";
 import { Contact } from "@/components/sections/Contact";
+import { QuietSky } from "@/components/story/QuietSky";
 import { Sky } from "@/components/story/Sky";
 import { ChapterCard } from "@/components/story/ChapterCard";
 import { RooftopGround } from "@/components/story/scenes";
@@ -25,6 +27,7 @@ function Divider({ flip }: { flip?: boolean }) {
 export default function Home() {
     return (
         <>
+            <QuietSky />
             <div className="ambient classic-only" aria-hidden />
             <Sky />
             <div className="grain" aria-hidden />
@@ -34,6 +37,7 @@ export default function Home() {
             <Navbar />
             <main className="relative z-10">
                 <Hero />
+                <NinjaLeap />
                 <ChapterCard chapter={chapterFor("about")} />
                 <About />
                 <Divider />

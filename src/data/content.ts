@@ -35,6 +35,8 @@ export type Project = {
     tech: string[];
     links: ProjectLink[];
     accent: string;
+    /** The little scene that acts out what it does (MissionDemo). */
+    demo: "judge" | "cravings" | "pipeline" | "org";
     /** Still being built: shows an "In progress" seal instead of "Complete". */
     inProgress?: boolean;
 };
@@ -42,6 +44,7 @@ export type Project = {
 export const projects: Project[] = [
     {
         name: "Cookoff 11",
+        demo: "judge",
         subtitle: "Competitive Programming Platform",
         description:
             "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend that judges code and delivers verdicts in real time.",
@@ -55,6 +58,7 @@ export const projects: Project[] = [
     },
     {
         name: "CraveBuddy",
+        demo: "cravings",
         subtitle: "Mood-Based Restaurant Discovery",
         description:
             "Restaurant discovery app that uses Gemini to turn free-text cravings into matching dishes, with real-time multiplayer Mood Rooms for group voting over Socket.IO.",
@@ -64,6 +68,7 @@ export const projects: Project[] = [
     },
     {
         name: "VCAP",
+        demo: "pipeline",
         subtitle: "VIT Capstone Project Platform",
         description:
             "Worked on the frontend of the platform VIT runs its capstone and course projects on, handling every stage from team formation through to final grading.",
@@ -73,6 +78,7 @@ export const projects: Project[] = [
     },
     {
         name: "GitHub-Org-Tool",
+        demo: "org",
         subtitle: "GitHub Organization Management",
         description:
             "GraphQL-based tool for managing GitHub organizations, with bulk member invitations and configurable custom scoring rules.",
@@ -83,35 +89,103 @@ export const projects: Project[] = [
     },
 ];
 
-export const clubs = [
+export type Club = {
+    name: string;
+    role: string;
+    /** Logo shown on the crest; without one the crest shows `initials`. */
+    image?: string;
+    initials: string;
+    description: string;
+    /** What was done there: the Journey chapter flies these in as cards. */
+    highlights: string[];
+    period: string;
+    /** First month there, when `period` only gives the year. */
+    since?: string;
+    /** Its branch in the journey's git graph; the oldest entry is main. */
+    branch: string;
+    /** The command that would have started it. */
+    git: string;
+    website?: string;
+    github?: string;
+    linkedin?: string;
+    accent: string;
+};
+
+/**
+ * Newest first. In story mode the Journey chapter opens on the first (the present) and flies back in time
+ * to the last (where it began), landing on each one. The same order draws the git graph: the last is main.
+ */
+export const clubs: Club[] = [
+    {
+        name: "StackGuard",
+        role: "Golang Engineer Intern",
+        image: "/stackguard.svg",
+        initials: "SG",
+        description:
+            "Golang Engineer Intern at StackGuard, a remediation-first security platform for non-human identities: API keys, tokens, service accounts and secrets.",
+        highlights: [
+            "Writing Go on the backend of StackGuard's non-human identity security platform",
+            "Built end-to-end SaaS integrations that bring each provider's NHIs and secrets into view",
+            "Integrated secret vaults across AWS, Azure, GCP and HashiCorp to secure NHI credentials at the source",
+        ],
+        period: "Dec 2026 - Present",
+        branch: "stackguard",
+        git: "git switch -c stackguard",
+        website: "https://www.stackguard.io/",
+        linkedin: "https://www.linkedin.com/company/stackguard/",
+        // a lighter shade of the brand's deep purple (#44087d), which is too dark to read on the night sky
+        accent: "#a066e8",
+    },
     {
         name: "CodeChef-VIT",
+        role: "Competitive Programming & Web Development Member",
         image: "/ccvit.png",
+        initials: "CC",
         description:
             "Competitive Programming & Web Development Member. Contribute to project cycles, and helped organize and judge a hackathon with 1,000+ participants.",
+        highlights: [
+            "Led the Cookoff 11 contest platform for 500+ live participants",
+            "Helped organize and judge a hackathon with 1,000+ participants",
+            "Contribute to the club's project cycles",
+        ],
         period: "Jan 2026 - Present",
+        branch: "codechef-vit",
+        git: "git switch -c codechef-vit",
         website: "https://www.codechefvit.com/",
         github: "https://github.com/CodeChefVIT",
         linkedin: "https://www.linkedin.com/company/codechefvit/",
         accent: "#fb923c",
     },
     {
-        name: "ACM-VIT",
-        image: "/acmvit.png",
-        description:
-            "Competitive Programming Member. Helped organize coding competitions and workshops on campus.",
-        period: "Jan 2026 - Present",
-        website: "https://www.acmvit.in/",
-        github: "https://github.com/ACM-VIT",
-        linkedin: "https://www.linkedin.com/company/acmvit/",
-        accent: "#22d3ee",
+        name: "VIT Vellore",
+        role: "B.Tech in Information Technology",
+        image: "/vit.svg",
+        initials: "VIT",
+        description: "B.Tech in Information Technology at Vellore Institute of Technology.",
+        highlights: [
+            "Joined Vellore Institute of Technology in 2025",
+            "Studying Information Technology, class of 2029",
+            "The main branch: everything else here forks from it",
+        ],
+        period: "2025 - 2029",
+        since: "Jul 2025",
+        branch: "main",
+        git: "git init",
+        website: "https://vit.ac.in/",
+        accent: "#38bdf8",
     },
 ];
+
+/** First month of a club, as a running month count (from `since`, or its `period`, e.g. "Jan 2026 - Present"). */
+export function clubStart(club: Club) {
+    const [mon, year] = (club.since ?? club.period.split(" - ")[0]).split(" ");
+    return Number(year) * 12 + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(mon);
+}
 
 export const navSections = [
     { id: "about", label: "About" },
     { id: "skills", label: "Skills" },
-    { id: "clubs", label: "Clubs" },
+    { id: "clubs", label: "Journey" },
     { id: "projects", label: "Projects" },
     { id: "contact", label: "Contact" },
 ] as const;
@@ -148,8 +222,8 @@ export const chapters: Chapter[] = [
         id: "clubs",
         kanji: "第三章",
         numeral: "Chapter III",
-        title: "Allies",
-        lines: ["No shinobi trains alone."],
+        title: "The Path",
+        lines: ["Every path is walked forward.", "Tonight, walk it back."],
     },
     {
         id: "projects",

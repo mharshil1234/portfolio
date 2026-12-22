@@ -9,8 +9,18 @@ export type ToastState = { type: "success" | "error"; message: string } | null;
 export function Toast({ toast, onClose, duration = 4000 }: { toast: ToastState; onClose: () => void; duration?: number }) {
     useEffect(() => {
         if (!toast) return;
-        const t = setTimeout(onClose, duration);
-        return () => clearTimeout(t);
+        // counted only while the page is being looked at: from another tab, it is still here to read on coming back
+        let t = 0;
+        const count = () => {
+            window.clearTimeout(t);
+            if (!document.hidden) t = window.setTimeout(onClose, duration);
+        };
+        count();
+        document.addEventListener("visibilitychange", count);
+        return () => {
+            window.clearTimeout(t);
+            document.removeEventListener("visibilitychange", count);
+        };
     }, [toast, onClose, duration]);
 
     return (

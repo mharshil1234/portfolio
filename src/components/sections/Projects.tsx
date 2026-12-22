@@ -6,37 +6,37 @@ import { gsap, ScrollTrigger, useGSAP } from "@/lib/gsap";
 import { projects, socials, type Project } from "@/data/content";
 import { Magnetic } from "@/components/ui/motion";
 import { Hanko, SectionHeader } from "@/components/ui/ninja";
-import { MiniNinja, RooftopScene } from "@/components/story/scenes";
+import { stops } from "@/components/ninja/stops";
+import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
+import { RooftopScene } from "@/components/story/scenes";
+import { beginFrame, whileOnScreen } from "@/components/story/stage";
+import { MissionDemo, playDemo } from "./MissionDemo";
 
 const github = socials.find((s) => s.label === "GitHub")!.href;
 
-/** A horizontal makimono scroll: wooden rods at each end, rice paper between. */
+/** A horizontal makimono scroll: wooden rods at each end, rice paper between; the mission told on the left, acted out on the right. */
 function MissionScroll({ project, index }: { project: Project; index: number }) {
     const privateRepo = project.links.length === 0;
 
     return (
-        <article className="project-card relative flex w-full shrink-0 md:min-h-[min(58vh,28rem)] md:w-[min(44rem,72vw)]">
+        <article className="project-card relative flex w-full shrink-0 md:min-h-[min(58vh,28rem)] md:w-[min(64rem,82vw)]">
+            <div className="mission-3d relative flex w-full">
             <div className="rod-l rod absolute -bottom-3 -top-3 left-0 z-10 w-4 rounded-full" />
             <div className="rod-r rod absolute -bottom-3 -top-3 right-0 z-10 w-4 rounded-full" />
 
-            <div className="paper-body paper relative mx-3 flex flex-1 flex-col overflow-hidden px-8 py-8 text-ink sm:px-10 sm:py-10">
-                {/* Mission number in brush ink */}
-                <span className="pointer-events-none absolute -right-2 -top-6 select-none text-[9rem] font-black leading-none text-ink/[0.06]">
-                    {index + 1}
-                </span>
-
+            <div className="paper-body paper relative mx-3 flex flex-1 flex-col gap-8 overflow-hidden p-7 text-ink md:flex-row md:gap-9 md:p-6 md:pl-10">
+                <div className="relative flex min-w-0 flex-1 flex-col md:py-3">
                 <p className="relative flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.25em] text-ink/60">
                     <span className="flex items-center gap-3 whitespace-nowrap">
                         <span className="h-2.5 w-2.5 rotate-45" style={{ background: project.accent }} />
                         Mission {String(index + 1).padStart(2, "0")}
                     </span>
-                    <span className="hidden h-px w-6 bg-current opacity-40 lg:block" />
-                    <span className="basis-full lg:basis-auto">{project.subtitle}</span>
+                    <span className="basis-full">{project.subtitle}</span>
                 </p>
-                <h3 className="relative mt-3 text-4xl font-black tracking-tight sm:text-6xl">{project.name}</h3>
-                <p className="relative mt-5 max-w-xl text-base leading-relaxed text-ink/75 sm:text-lg">{project.description}</p>
+                <h3 className="relative mt-3 text-4xl font-black tracking-tight lg:text-5xl">{project.name}</h3>
+                <p className="relative mt-4 text-base leading-relaxed text-ink/75">{project.description}</p>
 
-                <ul className="relative mt-7 flex flex-wrap gap-2">
+                <ul className="relative mt-5 flex flex-wrap gap-2">
                     {project.tech.map((t) => (
                         <li key={t} className="rounded-sm border border-ink/20 bg-ink/[0.04] px-2.5 py-1 text-xs font-medium text-ink/80">
                             {t}
@@ -44,7 +44,7 @@ function MissionScroll({ project, index }: { project: Project; index: number }) 
                     ))}
                 </ul>
 
-                <div className="relative mt-auto flex items-end justify-between gap-4 pt-8">
+                <div className="relative mt-auto pt-6">
                     <div className="flex flex-wrap gap-3">
                         {privateRepo && (
                             <span className="inline-flex items-center gap-2 rounded-sm border border-ink/20 px-4 py-2 text-sm text-ink/55">
@@ -65,15 +65,26 @@ function MissionScroll({ project, index }: { project: Project; index: number }) 
                             </a>
                         ))}
                     </div>
+                </div>
+                </div>
+
+                {/* What it does, acted out as the mission scrolls in; then the seal */}
+                <div className="mission-demo relative aspect-[8/7] shrink-0 rounded-sm bg-[#171310] p-2 md:aspect-auto md:w-[46%]">
+                    <div className="h-full md:absolute md:inset-2 md:h-auto">
+                        <MissionDemo project={project} />
+                    </div>
+                    <div className="absolute bottom-2 right-3 origin-bottom-right scale-[0.6] md:bottom-3 md:right-4 md:scale-100">
                     <div className="mission-seal flex flex-col items-center gap-1.5">
                         <Hanko size={58} rotate={index % 2 ? 7 : -7}>
                             {project.inProgress ? <FaHourglassHalf size={22} /> : <FaCheck size={24} />}
                         </Hanko>
-                        <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-seal/80">
+                        <span className="font-mono text-[9px] uppercase tracking-[0.2em] text-[#ff8a80]">
                             {project.inProgress ? "In progress" : "Complete"}
                         </span>
                     </div>
+                    </div>
                 </div>
+            </div>
             </div>
         </article>
     );
@@ -87,22 +98,28 @@ export function Projects() {
         () => {
             const mm = gsap.matchMedia();
 
-            /** Unroll: paper opens from the centre while the two rods slide apart; then the seal stamps. */
+            /** Unroll: paper opens from the centre while the two rods slide apart. */
             const unroll = (card: HTMLElement, scrollTrigger: ScrollTrigger.Vars, scrub: boolean) => {
                 const half = () => card.offsetWidth / 2 - 8;
                 const tl = gsap.timeline({ scrollTrigger: { ...scrollTrigger, scrub: scrub ? true : undefined } });
                 tl.fromTo(card.querySelector(".paper-body"), { clipPath: "inset(0% 50% 0% 50%)" }, { clipPath: "inset(0% 0% 0% 0%)", ease: "power2.out" }, 0)
                     .fromTo(card.querySelector(".rod-l"), { x: half }, { x: 0, ease: "power2.out" }, 0)
-                    .fromTo(card.querySelector(".rod-r"), { x: () => -half() }, { x: 0, ease: "power2.out" }, 0)
+                    .fromTo(card.querySelector(".rod-r"), { x: () => -half() }, { x: 0, ease: "power2.out" }, 0);
+                if (!scrub) tl.duration(1);
+                return tl;
+            };
+
+            /** Then the mission is acted out, and the seal stamps it. */
+            const actOut = (card: HTMLElement, i: number, scrollTrigger: ScrollTrigger.Vars) =>
+                gsap
+                    .timeline({ scrollTrigger })
+                    .add(playDemo(projects[i].demo, card.querySelector(".mission-demo")!), 0)
                     .fromTo(
                         card.querySelector(".mission-seal"),
                         { scale: 2.4, opacity: 0, rotate: -20 },
-                        { scale: 1, opacity: 1, rotate: 0, ease: "power4.in", duration: 0.25 },
-                        scrub ? 0.85 : ">-0.1",
+                        { scale: 1, opacity: 1, rotate: 0, ease: "power4.in", duration: 0.12 },
+                        1,
                     );
-                if (!scrub) tl.duration(1.2);
-                return tl;
-            };
 
             // Desktop: pin the section and scroll the scrolls horizontally. In story mode the pin has four stages
             // (lengths in px of scroll), with a ninja riding the missions:
@@ -115,10 +132,9 @@ export function Projects() {
                 const el = track.current!;
                 const distance = () => el.scrollWidth - window.innerWidth;
 
-                const jumper = root.current!.querySelector<HTMLElement>(".mission-jumper");
-                const body = jumper?.querySelector<HTMLElement>(".jumper-body");
+                const jumper = root.current!.querySelector<HTMLCanvasElement>(".mission-jumper");
                 const cards = gsap.utils.toArray<HTMLElement>(".project-card");
-                const story = () => !!jumper && !!jumper.offsetParent && cards.length > 0;
+                const story = () => !!jumper && jumper.clientWidth > 0 && cards.length > 0;
 
                 /** Horizontal reach of the leap up and the drop down. */
                 const JUMP = 300;
@@ -167,6 +183,17 @@ export function Projects() {
                     unroll(card, { trigger: card, containerAnimation: tween, start: "left 92%", end: "left 45%" }, true),
                 );
 
+                // Each is acted out on its way to the left of the screen (or as far as it gets). The first is there from the
+                // start, so it begins right away.
+                cards.forEach((card, i) =>
+                    actOut(card, i, {
+                        start: () => (i ? slideStart() + Math.max(0, card.offsetLeft - window.innerWidth * 0.55) : pin.start),
+                        end: () => slideStart() + Math.min(distance(), card.offsetLeft - window.innerWidth * 0.08),
+                        scrub: true,
+                        invalidateOnRefresh: true,
+                    }),
+                );
+
                 // Story mode: the skyline scrolls by at two depths, in step with the missions
                 const skyline = gsap.timeline({
                     defaults: { ease: "none" },
@@ -175,18 +202,33 @@ export function Projects() {
                     .to(".roof-far", { x: () => -distance() * 0.2 }, 0)
                     .to(".roof-near", { x: () => -distance() * 0.75 }, 0);
 
-                let idle: number | undefined;
+                /** The missions stand in a curve around the viewer: flat in the middle, turning in and away to the sides. */
+                const inner = cards.map((c) => c.querySelector<HTMLElement>(".mission-3d")!);
+                const curve = () => {
+                    cards.forEach((c, i) => {
+                        const r = c.getBoundingClientRect();
+                        const off = (r.left + r.width / 2) / window.innerWidth - 0.5;
+                        const d = Math.sign(off) * Math.min(0.9, Math.max(0, Math.abs(off) - 0.14));
+                        inner[i].style.transform = `perspective(1300px) translateZ(${-Math.abs(d) * 520}px) rotateY(${-d * 78}deg)`;
+                    });
+                };
+
+                // The ninja, eased toward whatever the scroll asks of it
+                const nj = { ...ninjaAtRest(), size: 62, yaw: 72, wind: 0, run: 0, stride: 0, flip: 0 };
+                const want = { run: 0, leap: 0, yaw: 72 };
+                let moved = 0;
                 const placeJumper = () => {
-                    if (!jumper || !body || !story()) return;
+                    curve();
+                    if (!jumper || !story()) return;
                     const sec = root.current!.getBoundingClientRect();
                     // the ground: the pale line the near houses stand on (RooftopScene: a 16vh band, line a quarter
                     // of the way down); +4 so the feet, not the bottom of the drawing, touch it
-                    const ground = sec.height - window.innerHeight * 0.12 + 4;
+                    const ground = sec.height - window.innerHeight * 0.12;
                     // stand only on paper that is showing: between the scroll's two rods (they slide apart as it unrolls)
                     const surfaces = cards.map((c) => ({
                         l: c.querySelector(".rod-l")!.getBoundingClientRect().left - sec.left,
                         r: c.querySelector(".rod-r")!.getBoundingClientRect().right - sec.left,
-                        y: c.getBoundingClientRect().top - sec.top,
+                        y: c.querySelector(".paper-body")!.getBoundingClientRect().top - sec.top,
                     }));
                     const air = AIR();
                     const walk = WALK();
@@ -242,20 +284,29 @@ export function Projects() {
                         airborne = t > 0 && t < 1;
                     }
 
-                    jumper.style.transform = `translate(calc(${x}px - 50%), ${y}px)`;
-                    body.style.transform = `rotate(${spin}deg)`;
+                    nj.x = x - sec.width / 2;
+                    nj.y = y - sec.height / 2;
+                    nj.flip = spin;
+                    nj.stride = p / 34;
+                    want.leap = airborne ? 1 : 0;
                     // run while the page is moving, facing the way it scrolls
-                    const ninja = body.firstElementChild as HTMLElement | null;
-                    if (ninja && Math.abs(pin.getVelocity()) > 30) {
-                        ninja.style.transform = `scaleX(${pin.direction < 0 ? -1 : 1})`;
-                        if (!airborne) {
-                            ninja.classList.add("is-running");
-                            clearTimeout(idle);
-                            idle = window.setTimeout(() => ninja.classList.remove("is-running"), 160);
-                        }
+                    if (Math.abs(pin.getVelocity()) > 30) {
+                        want.yaw = pin.direction < 0 ? -72 : 72;
+                        moved = performance.now();
                     }
-                    if (ninja && airborne) ninja.classList.remove("is-running");
                 };
+                const stop = jumper
+                    ? whileOnScreen(root.current!, (time) => {
+                          if (!story()) return;
+                          want.run = !want.leap && performance.now() - moved < 160 ? 1 : 0;
+                          nj.run += (want.run - nj.run) * 0.25;
+                          nj.leap += (want.leap - nj.leap) * 0.3;
+                          nj.yaw += (want.yaw - nj.yaw) * 0.15;
+                          const { ctx } = beginFrame(jumper);
+                          Object.assign(stops.missions, { x: nj.x, y: nj.y, size: nj.size, yaw: nj.yaw });
+                          if (!stops.missions.away) drawNinja(ctx, nj, time);
+                      })
+                    : () => {};
                 // The skyline updates after the cards, so the ninja never lags them by a frame. (Not on `tween`'s
                 // onUpdate: it is the cards' containerAnimation and ScrollTrigger needs that slot.)
                 skyline.eventCallback("onUpdate", placeJumper);
@@ -271,13 +322,17 @@ export function Projects() {
 
                 return () => {
                     ScrollTrigger.removeEventListener("refresh", placeJumper);
-                    clearTimeout(idle);
+                    stop();
+                    inner.forEach((el) => el.style.removeProperty("transform"));
                 };
             });
 
             // Mobile: each scroll unrolls once as it enters.
             mm.add("(max-width: 767px) and (prefers-reduced-motion: no-preference)", () => {
-                gsap.utils.toArray<HTMLElement>(".project-card").forEach((card) => unroll(card, { trigger: card, start: "top 85%" }, false));
+                gsap.utils.toArray<HTMLElement>(".project-card").forEach((card, i) => {
+                    unroll(card, { trigger: card, start: "top 85%" }, false);
+                    actOut(card, i, { trigger: card.querySelector(".mission-demo"), start: "top 75%" }).timeScale(0.35);
+                });
             });
 
             return () => mm.revert();
@@ -289,15 +344,7 @@ export function Projects() {
         <section id="projects" ref={root} className="relative z-10 overflow-hidden py-24 md:flex md:h-screen md:items-center md:py-0">
             <RooftopScene />
             {/* Story mode: the ninja that rides the missions (positioned by the scroll timeline above) */}
-            <div className="mission-jumper story-only pointer-events-none absolute left-0 top-0 z-40 hidden md:block" aria-hidden>
-                <div className="-translate-y-full">
-                    <div className="jumper-body origin-[50%_60%]">
-                        <div className="mini-ninja">
-                            <MiniNinja width={50} />
-                        </div>
-                    </div>
-                </div>
-            </div>
+            <canvas className="mission-jumper story-only pointer-events-none absolute inset-0 z-40 hidden h-full w-full md:block" aria-hidden />
             <div ref={track} className="relative flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">

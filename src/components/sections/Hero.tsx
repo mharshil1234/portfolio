@@ -6,9 +6,8 @@ import { gsap, useGSAP } from "@/lib/gsap";
 import { profile } from "@/data/content";
 import { useIntroDone } from "@/lib/intro";
 import { useStoryMode } from "@/lib/story";
-import { CAMERA_EASE } from "@/lib/camera";
-import { Magnetic, RevealHeading } from "@/components/ui/motion";
-import { NinjaStage } from "@/components/ninja/NinjaStage";
+import { RevealHeading } from "@/components/ui/motion";
+import { HeroNinja } from "@/components/ninja/HeroNinja";
 
 export function Hero() {
     const root = useRef<HTMLElement>(null);
@@ -32,30 +31,15 @@ export function Hero() {
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
-                // Scroll away: content scales down, blurs and drifts up
+                // Scroll away: the content drifts back, flat, and fades
                 const tl = gsap.timeline({
                     scrollTrigger: { trigger: root.current, start: "top top", end: "bottom top", scrub: true },
                 });
-                tl.to(".hero-content", { yPercent: -35, scale: 0.88, opacity: 0, filter: "blur(10px)", ease: "none", duration: 1 }, 0);
-                if (!story) {
-                    // the ninja sinks and grows
-                    tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
-                    return;
-                }
-                // Story mode, the opening shot in reverse of the finale: the camera pulls back and rises, so the
-                // kneeling ninja shrinks to a speck on the horizon (where Chapter I finds them meditating). The
-                // blade stays white-hot through the pull-back and only cools to steel as the next chapter arrives.
-                const stage = root.current!.querySelector<HTMLElement>(".hero-ninja .stage");
-                const focus = root.current!.querySelector(".hero-ninja .blade");
-                if (stage && focus) {
-                    const s = stage.getBoundingClientRect();
-                    const f = focus.getBoundingClientRect();
-                    const ox = ((f.left + f.width / 2 - s.left) / s.width) * 100;
-                    const oy = ((f.bottom - s.top) / s.height) * 100;
-                    tl.to(stage, { scale: 0.18, yPercent: -18, transformOrigin: `${ox}% ${oy}%`, ease: CAMERA_EASE, duration: 1 }, 0)
-                        .to(".hero-ninja", { opacity: 0, ease: "power2.in", duration: 0.35 }, 0.65);
-                }
-                tl.to(".hero-ninja .blade-heat", { opacity: 0, ease: "power1.in", duration: 0.3 }, 0.55);
+                // (the perspective is set, not tweened: growing it from nothing crushes the name in the first few pixels)
+                gsap.set(".hero-content", { transformPerspective: 1000, transformOrigin: "50% 60%" });
+                tl.to(".hero-content", { z: -260, ease: "none", duration: 1 }, 0).to(".hero-content", { opacity: 0, ease: "none", duration: 0.6 }, 0.1);
+                // the ninja sinks and grows (in story mode it leaps off instead: see NinjaLeap)
+                if (!story) tl.to(".hero-ninja", { scale: 1.12, opacity: 0.25, transformOrigin: "50% 100%", ease: "none", duration: 1 }, 0);
             });
             return () => mm.revert();
         },
@@ -69,9 +53,9 @@ export function Hero() {
 
     return (
         <section id="hero" ref={root} className="relative h-[100svh] min-h-[640px] overflow-hidden">
-            {/* Same stage + position as the intro, so the paper burns away onto this exact ninja */}
+            {/* The same scene and shot as the end of the intro, so the paper burns away onto this exact ninja */}
             <div className="hero-ninja absolute inset-0 opacity-35 will-change-transform md:opacity-100">
-                <NinjaStage variant="hero" />
+                <HeroNinja />
             </div>
 
             <div className="hero-content pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-24 sm:pb-28">
@@ -84,7 +68,7 @@ export function Hero() {
                     play={introDone}
                     delay={0.2}
                     text={profile.firstName}
-                    className="text-[14.5vw] font-black leading-[0.85] tracking-[-0.05em] sm:text-[14vw] lg:text-[11rem]"
+                    className="solid-type text-[14.5vw] font-black leading-[0.85] tracking-[-0.05em] sm:text-[14vw] lg:text-[11rem]"
                 />
                 <RevealHeading
                     as="p"
@@ -97,36 +81,29 @@ export function Hero() {
                 <div className="mt-8 flex flex-col items-start gap-6">
                     <p className="hero-fade max-w-md text-base leading-relaxed text-white/70 sm:text-lg">{profile.tagline}</p>
                     <div className="hero-fade pointer-events-auto flex flex-wrap gap-3">
-                        <Magnetic>
-                            <button
-                                onClick={() => goTo("projects")}
-                                className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
-                            >
-                                See my work
-                            </button>
-                        </Magnetic>
-                        <Magnetic>
-                            <button
-                                onClick={() => goTo("contact")}
-                                className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/10"
-                            >
-                                Say hello
-                            </button>
-                        </Magnetic>
-                        <Magnetic>
-                            <a
-                                href={profile.resume}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-block rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
-                            >
-                                Resume
-                            </a>
-                        </Magnetic>
+                        <button
+                            onClick={() => goTo("projects")}
+                            className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
+                        >
+                            See my work
+                        </button>
+                        <button
+                            onClick={() => goTo("contact")}
+                            className="rounded-full border border-white/25 px-6 py-3 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/10"
+                        >
+                            Say hello
+                        </button>
+                        <a
+                            href={profile.resume}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-block rounded-full bg-gradient-to-r from-orange-500 to-amber-400 px-6 py-3 text-sm font-semibold text-black transition-transform hover:scale-105"
+                        >
+                            Resume
+                        </a>
                     </div>
                 </div>
             </div>
-
         </section>
     );
 }

@@ -57,6 +57,12 @@ export function About() {
         () => {
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
+                // The portrait swings in out of the depths, a solid panel (its sides are the stacked layers behind it)
+                gsap.fromTo(
+                    ".about-slab",
+                    { rotationY: 78, rotationX: 14, z: -900 },
+                    { rotationY: 0, rotationX: 0, z: 0, ease: "power2.out", scrollTrigger: { trigger: ".about-stage", start: "top bottom", end: "top 14%", scrub: 0.6 } },
+                );
                 if (story) {
                     // Each brush stroke sweeps across in turn as the portrait scrolls up the screen
                     const tl = gsap.timeline({
@@ -120,7 +126,7 @@ export function About() {
                         // lift the scene's fade-out mask as the ninja comes up into the frame, keeping a soft fade
                         // along the bottom of the screen so that, when the section scrolls away, the zoomed cliff
                         // and sun glow melt into the sky instead of ending in a hard line
-                        const m = `linear-gradient(to bottom, #000 calc(${55 + 45 * e}% - ${30 * e}vh), transparent calc(${92 + 8 * e}% - ${2 * e}vh))`;
+                        const m = `linear-gradient(to bottom, #000 calc(${88 + 12 * e}% - ${30 * e}vh), transparent calc(100% - ${2 * e}vh))`;
                         scene.style.maskImage = m;
                         scene.style.webkitMaskImage = m;
                         // the sun sinks behind the cliff with the camera, gone below the ridge as the eyes open;
@@ -146,12 +152,23 @@ export function About() {
 
     return (
         // The closing shot pins the section, wrapping it in a spacer; this wrapper keeps that out of React's way
-        <div>
-            <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40">
+        <div className="about-wrap">
+            <section id="about" ref={root} className="relative z-10 overflow-x-clip px-6 py-32 sm:py-40 story:md:max-lg:pb-[30rem]">
+                {/* (in story mode the text keeps to the top, clear of the ninja sitting on the cliff below it) */}
                 <OriginScene />
-                <div className="about-content mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[5fr_7fr] lg:gap-24">
-                    <TiltCard className="mx-auto w-full max-w-md" max={6}>
-                        <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
+                <div className="about-content mx-auto grid max-w-7xl items-center gap-16 story:items-start lg:grid-cols-[5fr_7fr] lg:gap-24">
+                    <div className="about-stage mx-auto w-full max-w-md [perspective:1200px]">
+                    <div className="about-slab [transform-style:preserve-3d]">
+                    <TiltCard max={14}>
+                        {Array.from({ length: 7 }, (_, i) => (
+                            <span
+                                key={i}
+                                className="pointer-events-none absolute -inset-1 bg-[#1a100b]"
+                                style={{ transform: `translateZ(${-(i + 1) * 5}px)`, filter: `brightness(${1.25 - i * 0.12})` }}
+                                aria-hidden
+                            />
+                        ))}
+                        <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5 story:bg-[#cfc3aa]">
                             <Image
                                 src={profile.photo}
                                 alt={profile.name}
@@ -171,6 +188,8 @@ export function About() {
                             </Hanko>
                         </div>
                     </TiltCard>
+                    </div>
+                    </div>
 
                     <div>
                         <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
