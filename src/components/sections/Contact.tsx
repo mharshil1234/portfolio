@@ -54,7 +54,7 @@ function Field({
 
 export function Contact() {
     const [form, setForm] = useState(EMPTY);
-    const [loading, setLoading] = useState(false);
+    const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
     const [toast, setToast] = useState<ToastState>(null);
     const closeToast = useCallback(() => setToast(null), []);
     const paper = useRef<HTMLDivElement>(null);
@@ -69,8 +69,11 @@ export function Contact() {
     /** The fire of a letter being sent, and what else is still playing of it (put out if the page is left) */
     const fire = useRef<Fireworks | null>(null);
     const playing = useRef<{ kill: () => void }[]>([]);
+    /** Ends the show at once, if one is on */
+    const cutShort = useRef<(() => void) | null>(null);
     useEffect(
         () => () => {
+            cutShort.current?.();
             playing.current.forEach((t) => t.kill());
             fire.current?.clear();
             fire.current = null;
@@ -449,7 +452,9 @@ export function Contact() {
     /**
      * Press a seal onto the letter, roll it up into its top rod (message still written on it) and send it off in
      * flames: on a kunai in story mode (see `deliverByBlade`), else as a rocket. Under the fireworks, stamp a SENT
-     * seal with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished.
+     * seal with a confirmation line, then unroll a fresh, empty sheet. Resolves when finished: true
+     if it was seen through, false if it was cut short (the reader went to another tab, where nothing moves, or it
+     somehow stalled), with everything put straight to how it ends.
      */
     const playDelivered = async () => {
         // all of it happens at the top of the letter: bring that into view if the reader has scrolled past it
@@ -459,18 +464,33 @@ export function Contact() {
             else window.scrollTo({ top: y, behavior: "smooth" });
             await new Promise((r) => setTimeout(r, 700));
         }
-        if (!paper.current) return;
+        if (!paper.current || document.hidden) return false;
         const fx = (fire.current ??= createFireworks(sparks.current!, heavens.current!));
         playing.current = [];
-        await new Promise<void>((resolve) => {
+        return new Promise<boolean>((resolve) => {
             const h = paper.current!.offsetHeight;
             const roll = { duration: 0.8, ease: "power3.inOut" };
             const hitAt = (el: Element, size: number) => {
                 const r = el.getBoundingClientRect();
                 fx.hit(r.left + r.width / 2, r.top + r.height / 2, size, "ink");
             };
-            const tl = gsap.timeline({ onComplete: resolve });
-            playing.current.push(tl);
+            const tl = gsap.timeline({ onComplete: () => settle(true) });
+            const settle = (seen: boolean) => {
+                if (!cutShort.current) return;
+                cutShort.current = null;
+                window.clearTimeout(stalled);
+                document.removeEventListener("visibilitychange", left);
+                if (!seen) {
+                    playing.current.forEach((t) => t.kill());
+                    fx.clear();
+                    tl.progress(1, true).kill();
+                }
+                resolve(seen);
+            };
+            const left = () => document.hidden && settle(false);
+            const stalled = window.setTimeout(() => settle(false), 20000);
+            cutShort.current = () => settle(false);
+            document.addEventListener("visibilitychange", left);
             tl.fromTo(seal.current, { autoAlpha: 0, scale: 3.4, rotate: -40 }, { autoAlpha: 1, scale: 1, rotate: -10, duration: 0.32, ease: "power4.in" })
                 .call(() => hitAt(seal.current!, 1.6))
                 // the letter takes the blow
@@ -500,20 +520,28 @@ export function Contact() {
 
     const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        setLoading(true);
+        if (status !== "idle") return;
+        setStatus("sending");
         setToast(null);
-        const res = await sendEmail(form);
-        if (res.success) {
-            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                setToast({ type: "success", message: "Message sent! I'll get back to you soon." });
-                setForm(EMPTY);
-            } else {
-                await playDelivered();
-            }
-        } else {
+        const noReply = "No reply from the server, so I can't tell if it was sent. Please try again, or email me directly.";
+        const res = await Promise.race([
+            sendEmail(form),
+            new Promise<{ success: false; error: string }>((r) => setTimeout(() => r({ success: false, error: noReply }), 20000)),
+        ]).catch(() => ({ success: false as const, error: noReply }));
+        if (!res.success) {
             setToast({ type: "error", message: res.error });
+            setStatus("idle");
+            return;
         }
-        setLoading(false);
+        // It is sent, whatever becomes of the show
+        setStatus("sent");
+        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const seen = !still && (await playDelivered().catch(() => false));
+        if (!seen) {
+            setToast({ type: "success", message: "Message sent! I'll get back to you soon." });
+            setForm(EMPTY);
+        }
+        setStatus("idle");
     };
 
     return (
@@ -612,13 +640,15 @@ export function Contact() {
                                         <Field name="message" label="Tell me about your idea" value={form.message} onChange={onChange} multiline />
                                         <button
                                             type="submit"
-                                            disabled={loading}
+                                            disabled={status !== "idle"}
                                             className="group inline-flex items-center gap-3 rounded-sm bg-ink py-2 pl-2 pr-6 font-semibold text-paper transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60"
                                         >
                                             <Hanko size={38} rotate={-4}>
                                                 <Shuriken size={20} />
                                             </Hanko>
-                                            {loading ? (
+                                            {status === "sent" ? (
+                                                "Sent"
+                                            ) : status === "sending" ? (
                                                 <>
                                                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-paper/20 border-t-paper" />
                                                     Sending...
