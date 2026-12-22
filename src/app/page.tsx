@@ -39,7 +39,7 @@ export default function Home() {
                 <ChapterCard chapter={chapterFor("about")} ninja={false} />
                 <About />
                 <Divider />
-                <ChapterCard chapter={chapterFor("skills")} />
+                <ChapterCard chapter={chapterFor("skills")} ninja={false} />
                 <Skills />
                 <Divider flip />
                 <ChapterCard chapter={chapterFor("clubs")} />

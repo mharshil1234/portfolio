@@ -6,6 +6,7 @@ import { skills } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
 import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
+import { sparring, THROWER } from "@/components/ninja/sparring";
 import { DojoScene } from "@/components/story/scenes";
 import { beginFrame, whileOnScreen } from "@/components/story/stage";
 
@@ -27,8 +28,8 @@ const TAGS = (() => {
 const tilt = (i: number) => ((i * 37) % 11) - 5;
 
 /** The sparring ninjas: how big they are drawn (pixels per unit), and how far above the bottom of their canvas they stand. */
-const NINJA_SIZE = 92;
-const NINJA_GROUND = 10;
+const NINJA_SIZE = THROWER.size;
+const NINJA_GROUND = THROWER.ground;
 /** The throwing arm's angle as the shuriken leaves it, and the hand then, in pixels from the ground under the ninja. */
 const RELEASE = 95;
 const RELEASE_HAND = [
@@ -85,12 +86,16 @@ function TargetBoard() {
                 };
 
                 // The two throwers, drawn in 3D; the timeline moves their arms
-                const throwers = [-1, 1].map((side) => ({ ...ninjaAtRest(), size: NINJA_SIZE, yaw: side < 0 ? 66 : -66, arm: 12 }));
+                const throwers = [-1, 1].map((side) => ({ ...ninjaAtRest(), size: NINJA_SIZE, yaw: -side * THROWER.yaw, arm: 12 }));
                 const stops = ninjas.map((canvas, i) =>
                     canvas && story
                         ? whileOnScreen(canvas, (time) => {
                               if (!canvas.clientWidth) return;
                               const f = beginFrame(canvas);
+                              if (i === 0) {
+                                  sparring.arm = throwers[0].arm;
+                                  if (sparring.away) return;
+                              }
                               drawNinja(f.ctx, { ...throwers[i], y: f.h / 2 - NINJA_GROUND }, time + i);
                           })
                         : () => {},
