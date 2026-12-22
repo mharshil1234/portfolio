@@ -12,7 +12,8 @@ function GsapBridge() {
     useEffect(() => {
         if (!lenis) return;
         const update = (time: number) => lenis.raf(time * 1000);
-        gsap.ticker.add(update);
+        // first in line each frame, so whatever draws to match the page sees where it is now, not a frame ago
+        gsap.ticker.add(update, false, true);
         gsap.ticker.lagSmoothing(0);
         ScrollTrigger.refresh();
         return () => gsap.ticker.remove(update);

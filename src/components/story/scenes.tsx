@@ -111,7 +111,7 @@ export function OriginScene() {
                     {/* grass tufts at the edge */}
                     <path d="M1126 262 l4 -12 l3 12 M1236 250 l3 -10 l4 10 M1300 249 l2 -9 l3 9" stroke={SILHOUETTE} strokeWidth="2" fill="none" />
 
-                    {/* where NinjaLeap lands the hero's ninja, before this one takes over from it */}
+                    {/* where NinjaLeap seats the hero's ninja; the drawn one below stands in when that isn't playing */}
                     <rect className="origin-seat" x="1146" y="253" width="69" height="1" fill="none" />
                     <g className="origin-ninja">
                     {/* meditating ninja: the lap's base runs into the cliff so it sits flush on the sloping edge */}
@@ -126,12 +126,12 @@ export function OriginScene() {
                     {/* sword laid down beside them */}
                     <path d="M1222 248.9 L1290 247.9" stroke={SILHOUETTE} strokeWidth="3.4" strokeLinecap="round" />
                     <path d="M1232 244.5 L1232 249" stroke={SILHOUETTE} strokeWidth="3" strokeLinecap="round" />
-                    </g>
 
                     {/* eyes, opened by the chapter's closing push-in (see About), lit by the low sun */}
                     <g className="origin-eyes" opacity={0} stroke="#ffc58a" strokeWidth="1.1" strokeLinecap="round">
                         <path d="M1175.6 194.2 L1178.6 194.6" />
                         <path d="M1183.4 194.6 L1186.4 194.2" />
+                    </g>
                     </g>
                     {/* the point that push-in centres on: the ninja's chest */}
                     <circle className="origin-focus" cx="1181" cy="222" r="1" fill="none" />

@@ -26,13 +26,14 @@ const DARK = "#07070c";
 const dusk = (k: number): NinjaLook => {
     const mix = (c: string) => interpolate(c, DARK, k);
     const pair = ([a, b]: readonly [string, string]) => [mix(a), mix(b)] as const;
-    return { cloth: pair(PALE.cloth), wrap: pair(PALE.wrap), dark: pair(PALE.dark), red: pair(PALE.red), line: mix(PALE.line), skin: mix(PALE.skin) };
+    return { cloth: pair(PALE.cloth), wrap: pair(PALE.wrap), dark: pair(PALE.dark), red: pair(PALE.red), gold: pair(PALE.gold), line: mix(PALE.line), skin: mix(PALE.skin) };
 };
 
 /**
  * Story mode: the hero's ninja carries the reader into Chapter I. As the page scrolls it pulls its sword out of
  * the ground, leaps, somersaults toward us and flies ahead through the chapter's gate; on the other side it drops
- * onto the cliff in About and sits, where the low sun turns it into the silhouette the closing shot pushes in on.
+ * toward the cliff in About, darkening against the low sun, and settles there as the silhouette the closing shot
+ * pushes in on, opening its eyes at the end of it.
  *
  * Everything is worked out from the scroll position each frame, so it plays the same in both directions.
  */
@@ -53,6 +54,8 @@ export function NinjaLeap() {
                 // About's closing shot pins the section inside this wrapper, which keeps scrolling
                 const wrap = about?.closest(".about-wrap");
                 if (!hero || !about || !seat || !sitter || !wrap) return;
+                // this ninja plays the whole scene, so the cliff's flat one stays out of it
+                sitter.style.display = "none";
                 let blank = true;
 
                 const tick = (time: number) => {
@@ -60,11 +63,11 @@ export function NinjaLeap() {
                     const s = window.scrollY / H; // screens scrolled
                     const e = -(wrap.getBoundingClientRect().top + about.offsetHeight - H) / H; // the same, from where About's closing shot begins
                     heroView.away = s > 0.001;
-                    const swap = clamp(0, 1, (e - 0.3) / 0.08);
-                    sitter.style.opacity = String(swap);
 
                     const flying = s > 0.001 && s < 1.56;
-                    const landing = e > -0.84 && swap < 1;
+                    // the seat, followed live: it rises with the page, the closing shot zooms it, and then it scrolls away
+                    const r = seat.getBoundingClientRect();
+                    const landing = e > -0.84 && r.top > 0;
                     if (!flying && !landing) {
                         if (!blank) beginFrame(canvas);
                         blank = true;
@@ -112,33 +115,31 @@ export function NinjaLeap() {
                         return;
                     }
 
-                    // the seat, followed live: it rises with the page, and the closing shot zooms it
-                    const r = seat.getBoundingClientRect();
                     const at = { x: r.left + r.width / 2 - W / 2, y: r.top - H / 2, size: r.width * 0.98 };
-                    const t = clamp(0, 1, (e + 0.84) / 0.64); // the drop
-                    const fall = t ** 1.6;
+                    // One long glide, measured from the seat so it touches down softly however the cliff moves, folding
+                    // into the sitting pose and going dark on the way: it lands already a shadow against the low sun
+                    const left = 1 - gsap.parseEase("sine.out")(clamp(0, 1, (e + 0.84) / 0.78));
                     const n: NinjaState = {
                         ...ninjaAtRest(),
-                        x: interpolate(-W * 0.06, at.x, gsap.parseEase("sine.out")(t)),
-                        y: interpolate(-H * 0.98, at.y, fall),
-                        size: interpolate(H * 0.42, at.size, gsap.parseEase("sine.out")(t)),
-                        yaw: along(e, [[-0.5, 70], [-0.06, -14, "sine.inOut"]]),
-                        ground: along(e, [[-0.36, 0], [-0.2, 1]]),
-                        flip: along(e, [[-0.76, 0], [-0.27, 360, "sine.inOut"]]),
-                        leap: along(e, [[-0.32, 1], [-0.21, 0]]),
-                        crouch: along(e, [[-0.26, 0], [-0.19, 1, "power2.out"], [-0.12, 0.7]]),
-                        sit: along(e, [[-0.15, 0], [-0.03, 1, "sine.inOut"]]),
-                        wind: along(e, [[-0.3, 0.6], [-0.1, 0]]),
+                        x: at.x - (at.x + W * 0.06) * left,
+                        y: at.y - H * 2.05 * left,
+                        size: at.size + (H * 0.42 - at.size) * left,
+                        yaw: along(e, [[-0.7, 70], [-0.1, -14, "sine.inOut"]]),
+                        ground: along(e, [[-0.55, 0], [-0.12, 1, "sine.inOut"]]),
+                        flip: along(e, [[-0.84, 0], [-0.34, 360, "sine.inOut"]]),
+                        leap: along(e, [[-0.5, 1], [-0.16, 0, "sine.inOut"]]),
+                        sit: along(e, [[-0.42, 0], [-0.07, 1, "sine.inOut"]]),
+                        eyes: along(e, [[0.98, 0], [1.1, 1]]), // as the closing shot (1.2 screens long) ends
+                        wind: along(e, [[-0.5, 0.6], [-0.05, 0, "sine.inOut"]]),
                     };
-                    ctx.globalAlpha = 1 - swap;
-                    drawNinja(ctx, n, time, dusk(clamp(0, 1, (e - 0.04) / 0.24)));
+                    drawNinja(ctx, n, time, dusk(along(e, [[-0.62, 0], [-0.16, 0.96, "sine.inOut"]])));
                 };
                 gsap.ticker.add(tick);
                 return () => {
                     gsap.ticker.remove(tick);
                     beginFrame(canvas);
                     heroView.away = false;
-                    sitter.style.opacity = "";
+                    sitter.style.display = "";
                 };
             });
             return () => mm.revert();

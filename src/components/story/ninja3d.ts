@@ -69,7 +69,7 @@ export type Sword = {
     heat: number;
 };
 
-export type NinjaLook = { cloth: Tones; wrap: Tones; dark: Tones; red: Tones; line: string; skin: string };
+export type NinjaLook = { cloth: Tones; wrap: Tones; dark: Tones; red: Tones; gold: Tones; line: string; skin: string };
 type Tones = readonly [string, string];
 
 /** Everything the scroll timeline animates. Angles in degrees, x/y in pixels from the middle of the canvas. */
@@ -102,6 +102,8 @@ export type NinjaState = {
     arm?: number;
     kneel?: number;
     sit?: number;
+    /** Eyes open and glowing, 0 to 1. */
+    eyes?: number;
     sword?: Sword;
     /** How far above the ninja the camera looks from, in degrees. */
     tilt?: number;
@@ -150,12 +152,12 @@ function hull(dots: Dot[]) {
 
 /** Cream on the night sky. */
 export const PALE: NinjaLook = {
-    cloth: ["#8f8a92", "#ece6da"], wrap: ["#6d6066", "#c9b99f"], dark: ["#1a1218", "#43303a"], red: ["#7a1015", "#d8232a"],
+    cloth: ["#8f8a92", "#ece6da"], wrap: ["#6d6066", "#c9b99f"], dark: ["#1a1218", "#43303a"], red: ["#7a1015", "#d8232a"], gold: ["#8a6a2c", "#e0b75a"],
     line: "#0b0a12", skin: "#2a1a18",
 };
 /** Ink on paper. */
 export const INK: NinjaLook = {
-    cloth: ["#0c0a0a", "#352e2c"], wrap: ["#1d1715", "#57493f"], dark: ["#050404", "#1c1716"], red: ["#7a1015", "#c4161c"],
+    cloth: ["#0c0a0a", "#352e2c"], wrap: ["#1d1715", "#57493f"], dark: ["#050404", "#1c1716"], red: ["#7a1015", "#c4161c"], gold: ["#8a6a2c", "#e0b75a"],
     line: "#050404", skin: "#ebe3d3",
 };
 const STEEL: Tones = ["#7d858f", "#f4f6f8"];
@@ -299,7 +301,7 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
     const back = -0.17;
     const at = (t: number): V => add([0.2, -0.02, back], [-0.46, 0.66, 0], t);
     solid([[at(0), 0.026], [at(0.95), 0.03]], DARK, 0.04);
-    if (!s.sword) solid([[at(0.97), 0.055], [at(1), 0.055]], ["#8a6a2c", "#e0b75a"], 0.05);
+    if (!s.sword) solid([[at(0.97), 0.055], [at(1), 0.055]], look.gold, 0.05);
     if (!s.sword) solid([[at(1.02), 0.026], [at(1.36), 0.026]], RED, 0.05);
 
     // the sword in its hands
@@ -311,7 +313,7 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
         const guard = add(grip, dir, 0.13);
         const tip = add(grip, dir, 0.13 + length);
         solid([[add(grip, dir, -0.14), 0.03], [guard, 0.03]], RED, 0.02);
-        solid([[add(guard, [0.05, 0, 0]), 0.03], [add(guard, [-0.05, 0, 0]), 0.03]], ["#8a6a2c", "#e0b75a"], 0.03);
+        solid([[add(guard, [0.05, 0, 0]), 0.03], [add(guard, [-0.05, 0, 0]), 0.03]], look.gold, 0.03);
         blade = { guard: see(turn(guard), 0.02), tip: see(turn(tip), 0.01) };
         const { guard: a, tip: b } = blade;
         parts.push({
@@ -386,6 +388,12 @@ export function drawNinja(ctx: CanvasRenderingContext2D, s: NinjaState, time: nu
         z: headZ + 0.06,
         draw: () => {
             ring(-0.05, -62, 62, 0.075, look.skin);
+            if (s.eyes) {
+                const base = ctx.globalAlpha;
+                ctx.globalAlpha = base * s.eyes;
+                for (const a of [-37, 15]) ring(-0.05, a, a + 22, 0.026 * s.eyes, "#ffc58a");
+                ctx.globalAlpha = base;
+            }
             ring(0.34, 0, 360, 0.062, RED[1]);
         },
     });
