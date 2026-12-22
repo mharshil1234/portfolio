@@ -265,7 +265,10 @@ export function Contact() {
         const k = blade.current!;
         const alight = () => {
             if (!Number(gsap.getProperty(k, "opacity"))) return null;
-            return { x: Number(gsap.getProperty(k, "x")), y: Number(gsap.getProperty(k, "y")), size: Number(gsap.getProperty(k, "scale")) };
+            // at the ring on its tail, so the fire streams out behind it
+            const size = Number(gsap.getProperty(k, "scale"));
+            const turn = (Number(gsap.getProperty(k, "rotation")) * Math.PI) / 180;
+            return { x: Number(gsap.getProperty(k, "x")) - Math.cos(turn) * 23 * size, y: Number(gsap.getProperty(k, "y")) - Math.sin(turn) * 23 * size, size };
         };
         const q = <T extends Element>(sel: string, root: ParentNode = k) => root.querySelector<T>(sel)!;
         const streak = q<HTMLElement>(".k-streak");
@@ -281,7 +284,7 @@ export function Contact() {
         const handNow = hand && (!real || here) ? centre(hand) : null;
         const ninjaInView = !!handNow && handNow.w > 0 && handNow.y > 40 && handNow.y < window.innerHeight - 20 && handNow.x < window.innerWidth;
         const rod = topRod.current!.getBoundingClientRect();
-        const start = { x: rod.left + rod.width / 2, y: rod.top + 6 };
+        const start = { x: rod.left + rod.width / 2, y: rod.bottom }; // (the middle of the rolled letter: its two rods, one against the other)
         const deg = (dy: number, dx: number) => (Math.atan2(dy, dx) * 180) / Math.PI;
         // the moon in the sky behind the page, if it is up and on screen
         const moon = document.querySelector<HTMLElement>(".sky-moon");
@@ -438,7 +441,7 @@ export function Contact() {
         tl.call(() => {
             const rod = topRod.current!.getBoundingClientRect();
             at.x = rod.left + rod.width / 2;
-            at.y = rod.top + 6;
+            at.y = rod.bottom;
             fx.hit(at.x, at.y, 1.1);
             fx.burn(() => at);
         })

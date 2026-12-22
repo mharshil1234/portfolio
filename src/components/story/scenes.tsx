@@ -481,13 +481,16 @@ export function KunaiShape() {
         <>
             <g className="k-steel">
                 <circle cx="10" cy="15" r="6" fill="none" stroke="#9aa3ad" strokeWidth="3" />
-                <rect x="16" y="12" width="30" height="6" rx="1" fill="#2a1d14" />
-                {[19, 25, 31, 37].map((x) => (
-                    <path key={x} d={`M${x} 12 L${x + 4} 18`} stroke="#7a1015" strokeWidth="1.5" />
+                {/* the grip runs unbroken from the ring to the blade, light enough to be seen against the night */}
+                <rect x="14.5" y="11.5" width="33" height="7" rx="1.5" fill="#8a6240" />
+                <rect x="14.5" y="11.5" width="33" height="2.4" rx="1.2" fill="#b98a5c" />
+                {[16, 21, 26, 31, 36, 40].map((x) => (
+                    <path key={x} d={`M${x} 11.5 L${x + 3} 18.5`} stroke="#7a1015" strokeWidth="1.5" />
                 ))}
                 <polygon points="46,15 60,5 99,15 60,25" fill="#aeb7c0" />
                 <polygon points="46,15 60,5 99,15" fill="#e8edf2" />
                 <path d="M49 15 L96 15" stroke="#7d8790" strokeWidth="1" />
+                <rect x="44" y="9.5" width="5" height="11" rx="1.5" fill="#d9a441" />
             </g>
             <g className="k-scroll">
                 <rect x="21" y="6" width="20" height="18" rx="3" fill="#ece6da" />
