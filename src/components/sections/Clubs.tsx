@@ -16,7 +16,7 @@ import { drawNinja, ninjaAtRest } from "@/components/story/ninja3d";
 import { ToriiGate } from "@/components/story/scenes";
 import { rand } from "@/components/story/stage";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MONTH_KANJI = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
 const COUNT_KANJI = ["壱", "弐", "参", "肆", "伍"];
 
@@ -34,6 +34,9 @@ const WIDE_SPAN = 760;
 /** How many months back each club started: the ninja sets out from the first and lands on the others. */
 const STOPS = clubs.map((c) => clubStart(clubs[0]) - clubStart(c));
 const MONTHS_BACK = STOPS[STOPS.length - 1];
+
+/** What the date says at some of its rows: the present first, then the month each club was joined. */
+const MOMENTS = [{ row: 0, text: "Now at", club: clubs[0] }, ...clubs.map((club, i) => ({ row: STOPS[i] + 1, text: "Joined", club }))];
 
 /** 0 at a stop, 1 well clear of them all. */
 const clearOfStops = (k: number) => {
@@ -168,7 +171,7 @@ function ClanBanner({ club, index }: { club: Club; index: number }) {
 /**
  * Story mode: the path flown backwards, in four acts on one pinned, scroll-scrubbed stage.
  *  1. NOW: the newest club's name flies in out of the depths and its work spins in as cards; the ninja waits
- *     on a cliff edge.
+ *     on a cliff edge. The date says "Present", then rolls to the month it was joined.
  *  2. LEAP: the cards blow apart past the camera, the cliff falls away, and the ninja crouches, leaps, turns
  *     its back to us and dives into the screen. One unbroken move.
  *  3. FLIGHT: the camera follows it back down the git history, along the glowing branch lines and through the
@@ -203,6 +206,7 @@ function JourneyFlight() {
                 const q = gsap.utils.selector(el);
                 const world = q(".jt-world")[0] as HTMLElement;
                 const reel = q(".jt-reel")[0] as HTMLElement;
+                const moments = q(".jt-moment") as HTMLElement[];
                 const glow = q(".jt-glow")[0] as HTMLElement;
                 const landings = q(".jt-stop") as HTMLElement[];
                 const head = q(".gg-head")[0] as HTMLElement;
@@ -220,7 +224,8 @@ function JourneyFlight() {
                 const H = () => el.clientHeight;
 
                 // What the timeline drives; `draw` turns it into a frame.
-                const cam = { z: 0, reveal: 0, wind: 0 };
+                // (`past`: 0 while the date says "Present", 1 once it has rolled to the first month)
+                const cam = { z: 0, reveal: 0, wind: 0, past: 0 };
                 const nj = ninjaAtRest();
 
                 let sky: ReturnType<typeof createFlightSky>;
@@ -298,10 +303,16 @@ function JourneyFlight() {
                         f.style.visibility = o > 0.001 ? "visible" : "hidden";
                     });
 
-                    // the reel rests on each month and rolls quickly to the next
+                    // the reel leaves the present, then rests on each month and rolls quickly to the next
                     const month = Math.floor(k);
-                    const rolled = month + gsap.parseEase("power2.inOut")(clamp(0, 1, (k - month - 0.3) / 0.4));
+                    const rolled = cam.past + month + gsap.parseEase("power2.inOut")(clamp(0, 1, (k - month - 0.3) / 0.4));
                     reel.style.transform = `translate3d(0,${-rolled * (reel.firstElementChild as HTMLElement).offsetHeight}px,0)`;
+                    // and what happened then rolls in with its month
+                    moments.forEach((m, i) => {
+                        const off = MOMENTS[i].row - rolled;
+                        m.style.opacity = String(clamp(0, 1, 1 - Math.abs(off) * 2.2));
+                        m.style.transform = `translate3d(0,${clamp(-1, 1, off) * 28}px,0)`;
+                    });
                     glow.style.opacity = String(cam.reveal * (0.15 + 0.85 * (end ? cam.z / end : 1)));
 
                     head.style.left = `${graphX(clubStart(now) - k)}%`;
@@ -359,9 +370,11 @@ function JourneyFlight() {
                         0.5,
                     );
 
+                // the clock starts to run back: from the present to the month it was joined
+                tl.to(cam, { past: 1, duration: 0.4, ease: "power2.inOut" }, 1.5);
+
                 // 2. LEAP: down, up and over, then face down into the screen
-                tl.to(".jt-now", { opacity: 0, duration: 0.2 }, 2.4)
-                    .to(".sg-head > *", { z: 600, y: -260, rotationX: -50, opacity: 0, duration: 0.6, stagger: 0.04, ease: "power2.in" }, 2.4)
+                tl.to(".sg-head > *", { z: 600, y: -260, rotationX: -50, opacity: 0, duration: 0.6, stagger: 0.04, ease: "power2.in" }, 2.4)
                     .to(
                         ".sg-card",
                         {
@@ -475,6 +488,7 @@ function JourneyFlight() {
                     }
                     world.style.removeProperty("transform");
                     reel.style.removeProperty("transform");
+                    for (const m of moments) m.removeAttribute("style");
                     glow.style.removeProperty("opacity");
                     head.style.removeProperty("left");
                 };
@@ -512,7 +526,7 @@ function JourneyFlight() {
                             <div className="absolute left-1/2 top-[13%] flex h-[24%] w-[17%] -translate-x-1/2 flex-col items-center justify-center border-[0.18vw] border-[#c9973f] bg-[#100c12]">
                                 <p className="whitespace-nowrap font-jp text-[2.3vw] font-black leading-none text-[#ffd9a8]">{kanji}</p>
                                 <p className="mt-[0.7vw] whitespace-nowrap font-mono text-[0.95vw] uppercase leading-none tracking-[0.15em] text-white/75">
-                                    {mon} {year}
+                                    {mon.slice(0, 3)} {year}
                                 </p>
                             </div>
                         </div>
@@ -589,19 +603,26 @@ function JourneyFlight() {
 
             <canvas className="jt-ninja pointer-events-none absolute inset-0 z-20 h-full w-full" aria-hidden />
 
-            {/* the date, on a reel that rolls back a month at a time */}
+            {/* the date, on a reel that rolls back from the present a month at a time, and what happened then */}
             <div className="pointer-events-none absolute right-[6vw] top-[max(6vh,4.75rem)] z-40 text-right" aria-hidden>
-                <p className="jt-rewind mb-1 font-mono text-xs uppercase tracking-[0.3em] text-[#ff8a3d] opacity-0">
-                    <span className="motion-safe:animate-pulse">◀◀ Rewinding</span>
-                </p>
+                <div className="relative mb-1 h-4 font-mono text-xs uppercase tracking-[0.3em]">
+                    <p className="jt-rewind absolute right-0 whitespace-nowrap text-[#ff8a3d] opacity-0">
+                        <span className="motion-safe:animate-pulse">◀◀ Rewinding</span>
+                    </p>
+                    <p className="jt-began absolute right-0 whitespace-nowrap text-white/60 opacity-0">Where it all began</p>
+                </div>
                 <div className="h-16 overflow-hidden">
                     <div className="jt-reel will-change-transform">
+                        <div className="flex h-16 items-center justify-end gap-3">
+                            <span className="font-jp text-lg text-white/45">現在</span>
+                            <span className="text-3xl font-black tracking-tight lg:text-5xl">Present</span>
+                        </div>
                         {Array.from({ length: MONTHS_BACK + 1 }, (_, k) => {
                             const { mon, kanji, year } = label(clubStart(now) - k);
                             return (
                                 <div key={k} className="flex h-16 items-center justify-end gap-3">
                                     <span className="font-jp text-lg text-white/45">{kanji}</span>
-                                    <span className="text-5xl font-black tracking-tight">
+                                    <span className="whitespace-nowrap text-3xl font-black tracking-tight lg:text-5xl">
                                         {mon} <span className="text-white/40">{year}</span>
                                     </span>
                                 </div>
@@ -609,9 +630,12 @@ function JourneyFlight() {
                         })}
                     </div>
                 </div>
-                <div className="relative mt-1 h-6 font-mono text-sm italic text-white/60">
-                    <p className="jt-now absolute right-0 whitespace-nowrap">Today.</p>
-                    <p className="jt-began absolute right-0 whitespace-nowrap opacity-0">Where it all began.</p>
+                <div className="relative h-8">
+                    {MOMENTS.map(({ row, text, club }) => (
+                        <p key={row} className="jt-moment absolute right-0 top-0 whitespace-nowrap text-xl font-semibold leading-8 text-white/75 opacity-0 lg:text-2xl">
+                            {text} <span className="font-black" style={{ color: club.accent }}>{club.name}</span>
+                        </p>
+                    ))}
                 </div>
             </div>
             {/* where this is in the whole history */}
