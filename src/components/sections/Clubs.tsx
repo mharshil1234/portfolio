@@ -25,6 +25,8 @@ const COUNT_KANJI = ["壱", "弐", "参", "肆", "伍"];
 const MONTH_DEPTH = 650;
 /** Months between two torii gates. */
 const GATE_EVERY = 2;
+/** The first gate, for the month the rewind starts from, stands this many months in: just ahead of the leaping ninja. */
+const FIRST_GATE = 0.3;
 /** The stage's perspective: how far the camera sits in front of the screen plane. */
 const PERSPECTIVE = 900;
 
@@ -172,8 +174,8 @@ function ClanBanner({ club, index }: { club: Club; index: number }) {
  * Story mode: the path flown backwards, in four acts on one pinned, scroll-scrubbed stage.
  *  1. NOW: the newest club's name flies in out of the depths and its work spins in as cards; the ninja waits
  *     on a cliff edge. The date says "Present", then rolls to the month it was joined.
- *  2. LEAP: the cards blow apart past the camera, the cliff falls away, and the ninja crouches, leaps, turns
- *     its back to us and dives into the screen. One unbroken move.
+ *  2. LEAP: the cards blow apart past the camera, the cliff falls away, the gate of the month it was joined drops
+ *     into place, and the ninja crouches, leaps, turns its back to us and dives through it. One unbroken move.
  *  3. FLIGHT: the camera follows it back down the git history, along the glowing branch lines and through the
  *     torii gates, while the date rolls back.
  *  4. ARRIVAL: at the commit where a branch forks off main, a somersault onto a wide gate with that club written
@@ -188,14 +190,16 @@ function JourneyFlight() {
     const end = MONTHS_BACK * MONTH_DEPTH;
 
     // the gates flown through on the way to each stop, not so close that they would hide it
-    const gates = STOPS.slice(1).flatMap((stop, i) => {
+    const first = { n: clubStart(now), z: -FIRST_GATE * MONTH_DEPTH, ...pathAt(FIRST_GATE), first: true };
+    const later = STOPS.slice(1).flatMap((stop, i) => {
         const from = STOPS[i];
         const count = Math.max(0, Math.ceil((stop - from - 1) / GATE_EVERY) - 1);
         return Array.from({ length: count }, (_, j) => {
             const k = from + (j + 1) * GATE_EVERY;
-            return { n: clubStart(now) - k, z: -k * MONTH_DEPTH, ...pathAt(k) };
+            return { n: clubStart(now) - k, z: -k * MONTH_DEPTH, ...pathAt(k), first: false };
         });
     });
+    const gates = [first, ...later];
 
     useGSAP(
         () => {
@@ -213,6 +217,7 @@ function JourneyFlight() {
                 const fly = q(".jt-fly") as HTMLElement[];
                 const depth = fly.map((f) => Number(f.dataset.z));
                 // the wide gates go sooner: they are off the screen earlier, and huge that close
+                const opening = fly.map((f) => f.classList.contains("jt-first"));
                 const wide = fly.map((f) => f.classList.contains("jt-stop"));
                 const skyCanvas = q(".jt-sky")[0] as HTMLCanvasElement;
                 const ninjaCanvas = q(".jt-ninja")[0] as HTMLCanvasElement;
@@ -225,7 +230,7 @@ function JourneyFlight() {
 
                 // What the timeline drives; `draw` turns it into a frame.
                 // (`past`: 0 while the date says "Present", 1 once it has rolled to the first month)
-                const cam = { z: 0, reveal: 0, wind: 0, past: 0 };
+                const cam = { z: 0, reveal: 0, wind: 0, past: 0, gate: 0 };
                 const nj = ninjaAtRest();
 
                 let sky: ReturnType<typeof createFlightSky>;
@@ -298,14 +303,14 @@ function JourneyFlight() {
                     world.style.transform = `rotateZ(${roll}deg) translate3d(${-x}px,${-y}px,${cam.z}px)`;
                     fly.forEach((f, i) => {
                         const d = depth[i] + cam.z;
-                        const o = Math.min(clamp(0, 1, (d + 5200) / 2600), clamp(0, 1, wide[i] ? (560 - d) / 150 : (PERSPECTIVE * 0.9 - d) / 110)) * cam.reveal;
+                        const o = Math.min(clamp(0, 1, (d + 5200) / 2600), clamp(0, 1, wide[i] ? (560 - d) / 150 : (PERSPECTIVE * 0.9 - d) / 110)) * (opening[i] ? cam.gate : cam.reveal);
                         f.style.opacity = String(o);
                         f.style.visibility = o > 0.001 ? "visible" : "hidden";
                     });
 
                     // the reel leaves the present, then rests on each month and rolls quickly to the next
                     const month = Math.floor(k);
-                    const rolled = cam.past + month + gsap.parseEase("power2.inOut")(clamp(0, 1, (k - month - 0.3) / 0.4));
+                    const rolled = cam.past + month + gsap.parseEase("power2.inOut")(clamp(0, 1, (k - month - (month ? 0.3 : 0.6)) / 0.4)); // (the first waits for its gate)
                     reel.style.transform = `translate3d(0,${-rolled * (reel.firstElementChild as HTMLElement).offsetHeight}px,0)`;
                     // and what happened then rolls in with its month
                     moments.forEach((m, i) => {
@@ -397,6 +402,8 @@ function JourneyFlight() {
                     .to(nj, { size: () => size() * 1.9, duration: 0.42, ease: "sine.out" }, 2.54)
                     .to(nj, { yaw: 180, duration: 0.5, ease: "sine.inOut" }, 2.62)
                     .to(".jt-cliff", { yPercent: 130, duration: 0.5, ease: "power2.in" }, 2.6)
+                    .to(cam, { gate: 1, duration: 0.08 }, 2.42)
+                    .fromTo(".jt-first", { "--drop": "-95vh" }, { "--drop": "0vh", duration: 0.5, ease: "bounce.out" }, 2.42)
                     .to(cam, { reveal: 1, duration: 0.5 }, 2.7)
                     .to(nj, { fly: 1, pitch: 64, wind: 1, duration: 0.45, ease: "sine.inOut" }, 2.92)
                     .to(nj, { y: () => H() * 0.13, duration: 0.6, ease: "sine.inOut" }, 2.96)
@@ -517,8 +524,8 @@ function JourneyFlight() {
                         <div
                             key={g.n}
                             data-z={g.z}
-                            className="jt-fly invisible pointer-events-none absolute left-1/2 top-1/2 w-[50vw]"
-                            style={{ transform: `translate3d(calc(-50% + ${g.x}vw), calc(-50% + ${g.y}vh), ${g.z}px)` }}
+                            className={`jt-fly ${g.first ? "jt-first" : ""} invisible pointer-events-none absolute left-1/2 top-1/2 w-[50vw]`}
+                            style={{ transform: `translate3d(calc(-50% + ${g.x}vw), calc(-50% + ${g.y}vh + var(--drop, 0vh)), ${g.z}px)` }}
                             aria-hidden
                         >
                             <ToriiGate className="w-full [mask-image:linear-gradient(#000_70%,transparent)]" />
