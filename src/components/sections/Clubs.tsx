@@ -389,7 +389,7 @@ function JourneyFlight() {
                     .fromTo(
                         ".sg-card",
                         { z: -2600, x: 320, rotationY: -95, rotationZ: 12, opacity: 0 },
-                        { z: 0, x: 0, rotationY: -16, rotationZ: 0, opacity: 1, duration: 0.8, stagger: 0.35, ease: "power3.out" },
+                        { z: 0, x: 0, rotationY: 0, rotationZ: 0, opacity: 1, duration: 0.8, stagger: 0.35, ease: "power3.out" },
                         0.5,
                     );
 
@@ -613,7 +613,7 @@ function JourneyFlight() {
                 </div>
                 {now.highlights.map((h, i) => (
                     <div
-                        key={h}
+                        key={i}
                         className="sg-card paper absolute right-[6vw] flex w-[min(30rem,38vw)] items-center gap-5 px-7 py-6 text-lg text-ink shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
                         style={{ top: `calc(max(28vh, 14rem) + ${i * 20}vh)`, borderLeft: `6px solid ${now.accent}` }}
                     >
