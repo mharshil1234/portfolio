@@ -248,7 +248,8 @@ export function NinjaLeap() {
                             const u = beat(c, c0, lines);
                             n = goOn(u, c - c0, at, from, W, H, side);
                             alpha = fade(u);
-                            front = from.hop !== "behind" || u > 0.7;
+                            // (it only ever changes layer up there, out of sight)
+                            front = from.hop !== "behind" || u > 0.5;
                         };
 
                         if (toJourney < 1) {
@@ -291,10 +292,12 @@ export function NinjaLeap() {
                             const g = at.y / H + 0.5;
                             const gone = toTower > -1.75; // the missions have let go of the screen
                             const c0 = toTower + g - 0.62;
-                            if (gone && toTower > c0 - GATHER) leave(toTower, c0, 2, at, { yaw, hop: "behind" }, 1);
+                            if (gone && toTower > c0 - GATHER) leave(toTower, c0, 2, at, { yaw, hop: "over" }, 1);
                             else {
                                 const p = land(g, 1.55, 0.96);
                                 missions = p === 1;
+                                // on the near side of the village, where the Missions draw it: in front all the way down
+                                front = true;
                                 if (p > 0 && !missions) n = comeDown(p, at, { yaw, drop: 1.98, dx: -0.04 }, W, H);
                             }
                         } else {
