@@ -101,7 +101,7 @@ export function ChapterCard({ chapter }: { chapter: Chapter }) {
 
     const words = chapter.title.split(" ");
     return (
-        <div ref={ref} className="story-only relative z-10 -mb-[30svh]" style={{ height: `${160 + n * 45}svh` }} aria-label={`${chapter.numeral}: ${chapter.title}`} role="group">
+        <div ref={ref} className="story-only relative z-10 -mb-[30svh] motion-reduce:mb-0" style={{ height: `${160 + n * 45}svh` }} aria-label={`${chapter.numeral}: ${chapter.title}`} role="group">
             <div className="sticky top-0 h-[100svh] overflow-hidden" style={{ perspective: 900 }}>
                 <div className="absolute inset-0 [transform-style:preserve-3d]">
                     <div className="ch-gate absolute left-1/2 top-[57%] w-[min(94vw,150vh)] -translate-x-1/2 -translate-y-1/2" aria-hidden>

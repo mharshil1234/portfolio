@@ -162,12 +162,12 @@ export function About() {
                         {Array.from({ length: 7 }, (_, i) => (
                             <span
                                 key={i}
-                                className="pointer-events-none absolute -inset-1 bg-[#2a1810]"
+                                className="pointer-events-none absolute -inset-1 bg-[#1a100b]"
                                 style={{ transform: `translateZ(${-(i + 1) * 5}px)`, filter: `brightness(${1.25 - i * 0.12})` }}
                                 aria-hidden
                             />
                         ))}
-                        <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5">
+                        <div className="about-frame relative aspect-[4/5] overflow-hidden bg-white/5 story:bg-[#cfc3aa]">
                             <Image
                                 src={profile.photo}
                                 alt={profile.name}
