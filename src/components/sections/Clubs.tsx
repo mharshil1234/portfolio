@@ -33,6 +33,14 @@ const PERSPECTIVE = 900;
 /** Width of the drawing of a gate landed on (the others are 400): wide enough to write a club under. */
 const WIDE_SPAN = 760;
 
+/** The ninja's size on a wide gate, next to the size on the cliff. */
+const GATE_NINJA = 0.85;
+/**
+ * Where the middle of a wide gate goes: at 59% of the screen, or lower if the ninja on its roof (1.95 times its size
+ * tall) would reach the navbar, which comes back when scrolling up. The roof is 0.2034 gate widths above the middle.
+ */
+const GATE_TOP = `calc(59vh + max(0px, 84px + ${1.95 * GATE_NINJA} * clamp(90px, 13.5vh, 150px) - (59vh - 0.2034 * min(94vw, 150vh))))`;
+
 /** How many months back each club started: the ninja sets out from the first and lands on the others. */
 const STOPS = clubs.map((c) => clubStart(clubs[0]) - clubStart(c));
 const MONTHS_BACK = STOPS[STOPS.length - 1];
@@ -351,6 +359,7 @@ function JourneyFlight() {
 
                 const cliffTop = () => H() * 0.31;
                 const size = () => clamp(90, 150, H() * 0.135);
+                const onGate = () => size() * GATE_NINJA;
                 // the middle of a wide gate's roof, once the camera has reached it
                 const roof = (gate: HTMLElement) => gate.offsetTop - H() / 2 - gate.offsetHeight / 2 + (gate.offsetWidth * 20) / WIDE_SPAN;
 
@@ -430,7 +439,7 @@ function JourneyFlight() {
                     // 4. ARRIVAL: up, over, and down onto the gate
                     tl.fromTo(inside(".cc-in"), { y: 26, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.05, ease: "power2.out" }, A - 1)
                         .to(nj, { y: () => roof(gate) - size() * 1.05, duration: 0.4, ease: "sine.out" }, A - 0.6)
-                        .to(nj, { size, duration: 0.6, ease: "sine.inOut" }, A - 0.6)
+                        .to(nj, { size: onGate, duration: 0.6, ease: "sine.inOut" }, A - 0.6)
                         .to(nj, { pitch: turns, yaw: 58 + turns, duration: 0.6, ease: "sine.inOut" }, A - 0.5)
                         .to(nj, { fly: 0, leap: 0, wind: 0, duration: 0.4, ease: "sine.inOut" }, A - 0.45)
                         .to(nj, { ground: 1, duration: 0.28, ease: "sine.in" }, A - 0.18)
@@ -543,8 +552,8 @@ function JourneyFlight() {
                     <div
                         key={club.name}
                         data-z={-STOPS[i + 1] * MONTH_DEPTH}
-                        className="jt-fly jt-stop invisible absolute left-1/2 top-[59%] w-[min(94vw,150vh)]"
-                        style={{ transform: `translate3d(-50%, calc(-50% + var(--dip, 0px)), ${-STOPS[i + 1] * MONTH_DEPTH}px)` }}
+                        className="jt-fly jt-stop invisible absolute left-1/2 w-[min(94vw,150vh)]"
+                        style={{ top: GATE_TOP, transform: `translate3d(-50%, calc(-50% + var(--dip, 0px)), ${-STOPS[i + 1] * MONTH_DEPTH}px)` }}
                     >
                         <ToriiGate span={WIDE_SPAN} className="w-full [mask-image:linear-gradient(#000_80%,transparent)]" />
                         <article
@@ -596,7 +605,7 @@ function JourneyFlight() {
                     <div
                         key={h}
                         className="sg-card paper absolute right-[6vw] flex w-[min(30rem,38vw)] items-center gap-5 px-7 py-6 text-lg text-ink shadow-[0_30px_60px_rgba(0,0,0,0.5)]"
-                        style={{ top: `${28 + i * 20}vh`, borderLeft: `6px solid ${now.accent}` }}
+                        style={{ top: `calc(max(28vh, 14rem) + ${i * 20}vh)`, borderLeft: `6px solid ${now.accent}` }}
                     >
                         <span className="font-jp text-3xl font-black text-ink/80">{COUNT_KANJI[i]}</span>
                         <p className="font-semibold leading-snug">{h}</p>
@@ -611,7 +620,7 @@ function JourneyFlight() {
             <canvas className="jt-ninja pointer-events-none absolute inset-0 z-20 h-full w-full" aria-hidden />
 
             {/* the date, on a reel that rolls back from the present a month at a time, and what happened then */}
-            <div className="pointer-events-none absolute right-[6vw] top-[max(6vh,4.75rem)] z-40 text-right" aria-hidden>
+            <div className="pointer-events-none absolute right-[6vw] top-[max(6vh,5.35rem)] z-40 text-right" aria-hidden>
                 <div className="relative mb-1 h-4 font-mono text-xs uppercase tracking-[0.3em]">
                     <p className="jt-rewind absolute right-0 whitespace-nowrap text-[#ff8a3d] opacity-0">
                         <span className="motion-safe:animate-pulse">◀◀ Rewinding</span>
@@ -646,7 +655,7 @@ function JourneyFlight() {
                 </div>
             </div>
             {/* where this is in the whole history */}
-            <div className="jt-graph pointer-events-none absolute bottom-[1.5vh] left-1/2 z-10 w-[min(64vw,60rem)] origin-bottom -translate-x-1/2 rounded-md bg-[#0b0a12]/85 [@media(max-height:820px)]:scale-75 px-6 py-1 opacity-0 [&_.gg-head]:block" aria-hidden>
+            <div className="jt-graph pointer-events-none absolute bottom-[1.5vh] left-1/2 z-10 w-[min(64vw,60rem)] origin-bottom -translate-x-1/2 rounded-md bg-[#0b0a12]/85 [@media(max-height:820px)]:scale-75 [@media(max-height:720px)]:hidden px-6 py-1 opacity-0 [&_.gg-head]:block" aria-hidden>
                 <GitGraph />
             </div>
             <p className="jt-hint pointer-events-none absolute bottom-[6vh] left-1/2 z-40 -translate-x-1/2 font-mono text-xs uppercase tracking-[0.3em] text-white/50" aria-hidden>
