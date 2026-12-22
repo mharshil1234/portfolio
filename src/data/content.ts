@@ -163,8 +163,7 @@ export const clubs: Club[] = [
             "The main branch: everything else here forks from it",
         ],
         period: "2025 - 2029",
-        // assumed: the usual start of the academic year
-        since: "Aug 2025",
+        since: "Jul 2025",
         branch: "main",
         git: "git init",
         website: "https://vit.ac.in/",
