@@ -20,6 +20,14 @@ export function centreOf(el: Element) {
 }
 
 /**
+ * Where a section begins on the page. One that is pinned is held on screen, then left at the end of its hold, so once
+ * the reader is into it or past it its own box is further down than its start: the wrapper the pin gives it stays put.
+ */
+export function placeOf(section: HTMLElement) {
+    return section.closest<HTMLElement>(".pin-spacer") ?? section;
+}
+
+/**
  * A chapter's closing shot: when `section` bottoms out it holds (pinned) while `content` fades away and
  * `target` is panned and zoomed so the `focus` point lands at (`atX`, `atY`) of the screen.
  *

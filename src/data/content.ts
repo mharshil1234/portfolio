@@ -208,7 +208,7 @@ export const chapters: Chapter[] = [
         id: "about",
         kanji: "第一章",
         numeral: "Chapter I",
-        title: "Origin",
+        title: "The Ninja",
         lines: ["Every shinobi has a story.", "This one is written in code."],
     },
     {

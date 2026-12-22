@@ -8,7 +8,7 @@ import { StoryToggle } from "@/components/story/StoryToggle";
 import { MiniNinja } from "@/components/story/scenes";
 import { gsap } from "@/lib/gsap";
 import { isStoryOn } from "@/lib/story";
-import { CAMERA_EASE } from "@/lib/camera";
+import { CAMERA_EASE, placeOf } from "@/lib/camera";
 
 export function Navbar() {
     const lenis = useLenis();
@@ -95,8 +95,9 @@ export function Navbar() {
     }, [open, lenis]);
 
     const go = (id: string) => {
-        const target = document.getElementById(id);
-        if (!target) return;
+        const section = document.getElementById(id);
+        if (!section) return;
+        const target = placeOf(section);
         if (open) {
             pending.current = target;
             setOpen(false);
