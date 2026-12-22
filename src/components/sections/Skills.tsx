@@ -32,8 +32,8 @@ const NINJA_GROUND = 10;
 /** The throwing arm's angle as the shuriken leaves it, and the hand then, in pixels from the ground under the ninja. */
 const RELEASE = 95;
 const RELEASE_HAND = [
-    { x: 38, y: 126 }, // the left one, throwing right
-    { x: -58, y: 126 },
+    { x: 38, y: 136 }, // the left one, throwing right
+    { x: -58, y: 136 },
 ];
 
 /** Where an element sits inside `root`, from the layout alone: any 3D tilt on the way is ignored. */

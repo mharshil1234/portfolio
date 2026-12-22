@@ -1,0 +1,333 @@
+import { drawNinja, ninjaAtRest, type NinjaLook, type NinjaState, type Sword } from "@/components/story/ninja3d";
+import { rand } from "@/components/story/stage";
+
+/**
+ * The opening scene, in real 3D: a floor, a corridor of torii gates, the ninja and its sword, and what the strike
+ * does to the ground, all seen by one camera that can go anywhere. The intro plays it in ink on paper; the hero
+ * holds its last frame at night, so the paper burns away onto exactly the same shot.
+ *
+ * World units are the ninja's (it stands about 1.7 tall); y is up, and the blade is planted at the origin.
+ */
+type P3 = [number, number, number];
+
+export type SceneState = {
+    ninja: Omit<NinjaState, "x" | "y" | "size"> & { sword: Sword };
+    /** Where the ninja's feet (or hips, in the air) are. */
+    at: { x: number; y: number; z: number };
+    /** The camera looks at (tx, ty, tz) from `dist` away; that point is shown at (ox, oy) of the screen. */
+    cam: { tx: number; ty: number; tz: number; dist: number; az: number; el: number; roll: number; ox: number; oy: number };
+    /** Opacities. */
+    floor: number;
+    gates: number;
+    drops: number;
+    embers: number;
+    /** How far the cracks have run, 0 to 1. */
+    cracks: number;
+    /** Seconds since the ground broke; negative before. */
+    burst: number;
+    /** The blade leaves its arc in the air. */
+    trail: number;
+};
+
+export type SceneLook = { ninja: NinjaLook; ink: string; gate: [string, string, string]; crack: string };
+
+const DEG = Math.PI / 180;
+/** How far in front of the kneeling ninja the blade stands. */
+const REACH = 0.52;
+const FACING = -50;
+
+/** The last frame of the intro, and the hero. `wide`: the ninja to the right, beside the name. */
+export const finalFrame = (wide: boolean): SceneState => {
+    return {
+        ninja: { ...ninjaAtRest(), yaw: FACING, kneel: 1, wind: 0, sword: { gripY: 0.44, gripZ: REACH, angle: -90, length: 0.86, heat: 1 } },
+        at: { x: -Math.sin(FACING * DEG) * REACH, y: 0, z: -Math.cos(FACING * DEG) * REACH },
+        cam: { tx: 0, ty: 0, tz: 0, dist: 4.4, az: 0, el: 9, roll: 0, ox: wide ? 0.8 : 0.42, oy: 0.88 },
+        floor: 0,
+        gates: 0,
+        drops: 0,
+        embers: 1,
+        cracks: 1,
+        burst: -1,
+        trail: 0,
+    };
+};
+
+const CRACKS = Array.from({ length: 11 }, (_, i) => {
+    const pts: [number, number][] = [[0, 0]];
+    let a = (i / 11) * Math.PI * 2 + rand(i + 5) * 0.4;
+    let r = 0;
+    const long = 5 + Math.floor(rand(i + 20) * 4);
+    for (let j = 0; j < long; j++) {
+        a += (rand(i * 9 + j) - 0.5) * 0.55;
+        r += 0.16 + rand(i * 9 + j + 300) * 0.24;
+        pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+    }
+    return pts;
+});
+
+/** Slabs of ground thrown up by the strike: direction, speed, size and tumble. A few come at the camera. */
+const SHARDS = Array.from({ length: 46 }, (_, i) => {
+    const near = i % 5 === 0;
+    const a = near ? Math.PI / 2 + (rand(i + 400) - 0.5) * 1.3 : rand(i + 400) * Math.PI * 2;
+    const out = near ? 3.4 + rand(i + 440) * 2 : 1 + rand(i + 440) * 2.6;
+    return {
+        v: [Math.cos(a) * out, 2.6 + rand(i + 480) * 4, Math.sin(a) * out] as P3,
+        size: 0.07 + rand(i + 520) * 0.2,
+        spin: [rand(i + 560) * 9 - 4.5, rand(i + 600) * 9 - 4.5] as const,
+        sides: Array.from({ length: 5 }, (_, j) => 0.6 + rand(i * 5 + j + 640) * 0.6),
+    };
+});
+
+const DROPS = Array.from({ length: 90 }, (_, i) => {
+    const a = rand(i + 900) * Math.PI * 2;
+    const r = 0.9 + rand(i + 1000) * 3;
+    return { x: Math.cos(a) * r, y: (rand(i + 1100) - 0.45) * 3.6, z: Math.sin(a) * r, size: 0.012 + rand(i + 1200) ** 3 * 0.075, red: i % 4 === 0 };
+});
+
+export function createScene(look: SceneLook) {
+    const past: { a: { x: number; y: number }; b: { x: number; y: number }; t: number }[] = [];
+
+    /** Draws a frame on a canvas whose origin is its middle; returns where the blade meets the ground, from the top left. */
+    return (ctx: CanvasRenderingContext2D, w: number, h: number, s: SceneState, time: number) => {
+        const { cam } = s;
+        const focal = h * 1.2;
+        const [ca, sa] = [Math.cos(cam.az * DEG), Math.sin(cam.az * DEG)];
+        const [ce, se] = [Math.cos(cam.el * DEG), Math.sin(cam.el * DEG)];
+        /** World to screen: x, y, pixels per unit there, and distance from the camera. */
+        const see = ([x, y, z]: P3) => {
+            [x, y, z] = [x - cam.tx, y - cam.ty, z - cam.tz];
+            [x, z] = [x * ca - z * sa, x * sa + z * ca];
+            [y, z] = [y * ce - z * se, y * se + z * ce];
+            const d = cam.dist - z;
+            const k = focal / Math.max(0.05, d);
+            return { x: x * k, y: -y * k, k, d };
+        };
+        const fog = (d: number) => Math.max(0, Math.min(1, 1.15 - d / 46));
+        const line = (a: P3, b: P3) => {
+            const [p, q] = [see(a), see(b)];
+            if (p.d < 0.3 || q.d < 0.3) return false;
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            return true;
+        };
+
+        ctx.save();
+        ctx.translate((cam.ox - 0.5) * w, (cam.oy - 0.5) * h);
+        ctx.rotate(cam.roll * DEG);
+
+        // the floor's boards, running to the vanishing point
+        if (s.floor > 0.01) {
+            ctx.strokeStyle = look.ink;
+            ctx.lineWidth = 1.2;
+            for (let x = -13; x <= 13; x++)
+                for (let z = -54; z < 10; z += 4) {
+                    const d = see([x, 0, z + 2]).d;
+                    if (d < 0.3) continue;
+                    ctx.globalAlpha = s.floor * 0.34 * fog(d);
+                    ctx.beginPath();
+                    if (line([x, 0, z], [x, 0, z + 4])) ctx.stroke();
+                }
+        }
+
+        // the cracks, on the ground and glowing
+        if (s.cracks > 0.001) {
+            ctx.lineCap = ctx.lineJoin = "round";
+            const o = see([0, 0, 0]);
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 2.1);
+            g.addColorStop(0, "rgba(255,122,26,0.42)");
+            g.addColorStop(1, "rgba(255,122,26,0)");
+            ctx.save();
+            ctx.globalAlpha = s.cracks;
+            ctx.translate(o.x, o.y);
+            ctx.scale(o.k, o.k * Math.max(0.12, Math.abs(se)));
+            ctx.fillStyle = g;
+            ctx.fillRect(-2.2, -2.2, 4.4, 4.4);
+            ctx.restore();
+            const smoulder = 0.82 + Math.sin(time * 2.6) * 0.18;
+            for (const [width, alpha, colour] of [[0.11, 0.2, look.crack], [0.05, 0.5, look.crack], [0.018, 1, "#ffd9a0"]] as const) {
+                ctx.strokeStyle = colour;
+                for (const c of CRACKS) {
+                    const reach = s.cracks * (c.length - 1);
+                    ctx.beginPath();
+                    c.forEach(([x, z], j) => {
+                        if (j - 1 >= reach) return;
+                        const t = j === 0 ? 0 : Math.min(1, reach - (j - 1));
+                        const from = c[Math.max(0, j - 1)];
+                        const p = see([from[0] + (x - from[0]) * t, 0, from[1] + (z - from[1]) * t]);
+                        if (j) ctx.lineTo(p.x, p.y);
+                        else ctx.moveTo(p.x, p.y);
+                    });
+                    ctx.globalAlpha = alpha * smoulder;
+                    ctx.lineWidth = width * o.k;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // rings of force running out along the ground
+        if (s.burst >= 0 && s.burst < 0.9)
+            for (const lag of [0, 0.12]) {
+                const t = (s.burst - lag) / 0.75;
+                if (t <= 0 || t >= 1) continue;
+                ctx.globalAlpha = (1 - t) * 0.9;
+                ctx.strokeStyle = lag ? look.ink : look.crack;
+                ctx.beginPath();
+                for (let i = 0; i <= 48; i++) {
+                    const a = (i / 48) * Math.PI * 2;
+                    const r = 0.3 + (1 - (1 - t) ** 3) * 6;
+                    const p = see([Math.cos(a) * r, 0, Math.sin(a) * r]);
+                    if (p.d < 0.3) continue;
+                    ctx.lineTo(p.x, p.y);
+                }
+                ctx.lineWidth = 9 * (1 - t);
+                ctx.stroke();
+            }
+
+        const items: { d: number; draw: () => void }[] = [];
+
+        /** An upright box, drawn by the faces that show. */
+        const box = (cx: number, cy: number, cz: number, bw: number, bh: number, bd: number, tones: [string, string, string], alpha: number) => {
+            const [x0, x1, y0, y1, z0, z1] = [cx - bw / 2, cx + bw / 2, cy - bh / 2, cy + bh / 2, cz - bd / 2, cz + bd / 2];
+            const eye = [cam.tx + cam.dist * sa * ce, cam.ty + cam.dist * se, cam.tz + cam.dist * ca * ce];
+            const faces: [P3[], string][] = [];
+            if (eye[0] > x1) faces.push([[[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], tones[2]]);
+            if (eye[0] < x0) faces.push([[[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], tones[2]]);
+            if (eye[1] > y1) faces.push([[[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], tones[1]]);
+            if (eye[1] < y0) faces.push([[[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], tones[2]]);
+            if (eye[2] > z1) faces.push([[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], tones[0]]);
+            if (eye[2] < z0) faces.push([[[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], tones[0]]);
+            for (const [corners, tone] of faces) {
+                const pts = corners.map(see);
+                if (pts.some((p) => p.d < 0.25)) continue;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = ctx.strokeStyle = tone;
+                ctx.lineWidth = 0.8;
+                ctx.beginPath();
+                pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+            }
+        };
+        if (s.gates > 0.01)
+            for (let i = 0; i < 11; i++) {
+                const z = 8 - i * 5;
+                const d = see([0, 2, z]).d;
+                const alpha = s.gates * fog(d) * Math.max(0, Math.min(1, (d - 0.6) / 1.2));
+                if (alpha < 0.01) continue;
+                items.push({
+                    d,
+                    draw: () => {
+                        for (const x of [-2.7, 2.7]) box(x, 2.1, z, 0.36, 4.2, 0.36, look.gate, alpha);
+                        box(0, 3.45, z, 6.4, 0.28, 0.22, look.gate, alpha);
+                        box(0, 4.3, z, 7.6, 0.3, 0.4, look.gate, alpha);
+                        box(0, 4.58, z, 8.2, 0.26, 0.6, ["#1c1716", "#352e2c", "#0c0a0a"], alpha);
+                    },
+                });
+            }
+
+        if (s.drops > 0.01)
+            for (const p of DROPS) {
+                const q = see([s.at.x + p.x, s.at.y + p.y, s.at.z + p.z]);
+                if (q.d < 0.35) continue;
+                items.push({
+                    d: q.d,
+                    draw: () => {
+                        ctx.globalAlpha = s.drops * Math.min(1, (q.d - 0.35) / 0.8);
+                        ctx.fillStyle = p.red ? "#c4161c" : look.ink;
+                        ctx.beginPath();
+                        ctx.arc(q.x, q.y, Math.max(0.8, p.size * q.k), 0, Math.PI * 2);
+                        ctx.fill();
+                    },
+                });
+            }
+
+        if (s.burst >= 0 && s.burst < 1.9)
+            for (const g of SHARDS) {
+                const t = s.burst;
+                const c: P3 = [g.v[0] * t, g.v[1] * t - 4.9 * t * t, g.v[2] * t];
+                if (c[1] < -0.2) continue;
+                const mid = see(c);
+                if (mid.d < 0.4) continue;
+                const [r1, r2] = [g.spin[0] * t, g.spin[1] * t];
+                const corner = (j: number, back: number): P3 => {
+                    const a = (j / 5) * Math.PI * 2;
+                    const [u, v] = [Math.cos(a) * g.size * g.sides[j], Math.sin(a) * g.size * g.sides[j]];
+                    const [y, z] = [v * Math.cos(r1) - back * Math.sin(r1), v * Math.sin(r1) + back * Math.cos(r1)];
+                    return [c[0] + u * Math.cos(r2) + z * Math.sin(r2), c[1] + y, c[2] - u * Math.sin(r2) + z * Math.cos(r2)];
+                };
+                items.push({
+                    d: mid.d,
+                    draw: () => {
+                        ctx.globalAlpha = Math.min(1, (1.9 - t) * 2) * Math.min(1, (mid.d - 0.4) / 0.5);
+                        for (const [back, tone] of [[-0.05, "#8a3a12"], [0, look.ink]] as const) {
+                            ctx.beginPath();
+                            for (let j = 0; j < 5; j++) {
+                                const p = see(corner(j, back));
+                                if (j) ctx.lineTo(p.x, p.y);
+                                else ctx.moveTo(p.x, p.y);
+                            }
+                            ctx.closePath();
+                            ctx.fillStyle = tone;
+                            ctx.fill();
+                        }
+                    },
+                });
+            }
+
+        const n = see([s.at.x, s.at.y, s.at.z]);
+        if (n.d > 0.3)
+            items.push({
+                d: n.d,
+                draw: () => {
+                    // its shadow on the floor, shrinking as it leaves the ground
+                    const o = see([s.at.x, 0, s.at.z]);
+                    const r = 0.62 / (1 + Math.max(0, s.at.y) * 0.5);
+                    ctx.globalAlpha = 0.28 / (1 + Math.max(0, s.at.y) * 0.6);
+                    ctx.fillStyle = "#000";
+                    ctx.beginPath();
+                    ctx.ellipse(o.x, o.y, r * o.k, r * o.k * Math.max(0.05, Math.abs(se)), 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                    const blade = drawNinja(ctx, { ...s.ninja, x: n.x, y: n.y, size: n.k, yaw: s.ninja.yaw - cam.az, tilt: cam.el }, time, look.ninja);
+                    // the arc the blade tears through the air
+                    if (blade && s.trail > 0.01) past.push({ a: blade.guard, b: blade.tip, t: time });
+                    while (past.length && time - past[0].t > 0.16) past.shift();
+                    if (past.length > 1) {
+                        ctx.globalAlpha = 1;
+                        for (let i = 1; i < past.length; i++) {
+                            const [p, q] = [past[i - 1], past[i]];
+                            ctx.fillStyle = `rgba(255,${120 + (i / past.length) * 120},${40 + (i / past.length) * 150},${(i / past.length) * 0.9})`;
+                            ctx.beginPath();
+                            ctx.moveTo(p.a.x, p.a.y);
+                            ctx.lineTo(p.b.x, p.b.y);
+                            ctx.lineTo(q.b.x, q.b.y);
+                            ctx.lineTo(q.a.x, q.a.y);
+                            ctx.fill();
+                        }
+                    }
+                },
+            });
+
+        items.sort((a, b) => b.d - a.d).forEach((i) => i.draw());
+
+        // embers off the cracks, forever
+        if (s.embers > 0.01)
+            for (let i = 0; i < 34; i++) {
+                const life = (time * (0.22 + rand(i + 1300) * 0.2) + rand(i + 1340)) % 1;
+                const a = rand(i + 1380) * Math.PI * 2;
+                const r = rand(i + 1420) * 1.9;
+                const p = see([Math.cos(a) * r + Math.sin(time + i) * 0.12 * life, life * (1 + rand(i + 1460) * 1.5), Math.sin(a) * r]);
+                if (p.d < 0.3) continue;
+                ctx.globalAlpha = s.embers * (1 - life) * Math.min(1, life * 8);
+                ctx.fillStyle = i % 3 ? "#ffb347" : "#ff7a1a";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, (0.008 + rand(i + 1500) * 0.013) * p.k, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+        ctx.restore();
+        const o = see([0, 0, 0]);
+        return { x: cam.ox * w + o.x, y: cam.oy * h + o.y };
+    };
+}

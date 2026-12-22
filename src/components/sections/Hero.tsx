@@ -8,7 +8,7 @@ import { useIntroDone } from "@/lib/intro";
 import { useStoryMode } from "@/lib/story";
 import { CAMERA_EASE } from "@/lib/camera";
 import { Magnetic, RevealHeading } from "@/components/ui/motion";
-import { NinjaStage } from "@/components/ninja/NinjaStage";
+import { HeroNinja, heroView } from "@/components/ninja/HeroNinja";
 
 export function Hero() {
     const root = useRef<HTMLElement>(null);
@@ -45,24 +45,17 @@ export function Hero() {
                 // Story mode, the opening shot in reverse of the finale: the camera pulls back and rises, so the
                 // kneeling ninja shrinks to a speck on the horizon (where Chapter I finds them meditating). The
                 // blade stays white-hot through the pull-back and only cools to steel as the next chapter arrives.
-                const stage = root.current!.querySelector<HTMLElement>(".hero-ninja .stage");
-                const focus = root.current!.querySelector(".hero-ninja .blade");
-                if (stage && focus) {
-                    const s = stage.getBoundingClientRect();
-                    const f = focus.getBoundingClientRect();
-                    const ox = ((f.left + f.width / 2 - s.left) / s.width) * 100;
-                    const oy = ((f.bottom - s.top) / s.height) * 100;
-                    tl.to(stage, { scale: 0.18, yPercent: -18, transformOrigin: `${ox}% ${oy}%`, ease: CAMERA_EASE, duration: 1 }, 0)
-                        .to(".hero-ninja", { opacity: 0, ease: "power2.in", duration: 0.35 }, 0.65);
-                }
-                tl.to(".hero-ninja .blade-heat", { opacity: 0, ease: "power1.in", duration: 0.3 }, 0.55);
+                tl.fromTo(heroView, { pull: 0 }, { pull: 1, ease: CAMERA_EASE, duration: 1 }, 0)
+                    .to(".hero-ninja", { opacity: 0, ease: "power2.in", duration: 0.35 }, 0.65)
+                    .fromTo(heroView, { heat: 1 }, { heat: 0, ease: "power1.in", duration: 0.3, immediateRender: false }, 0.55);
+                return () => Object.assign(heroView, { pull: 0, heat: 1 });
             });
             return () => mm.revert();
         },
         { scope: root, dependencies: [story], revertOnUpdate: true },
     );
 
-    // The name leans toward the pointer in 3D, the ninja behind it drifting the other way
+    // The name leans toward the pointer in 3D, and the camera swings a little round the ninja
     useGSAP(
         () => {
             if (!introDone) return;
@@ -72,17 +65,20 @@ export function Hero() {
                 gsap.set(".hero-tilt", { transformPerspective: 1100, transformOrigin: "30% 60%" });
                 const ry = gsap.quickTo(".hero-tilt", "rotationY", { duration: 1, ease: "power3.out" });
                 const rx = gsap.quickTo(".hero-tilt", "rotationX", { duration: 1, ease: "power3.out" });
-                const nx = gsap.quickTo(".hero-ninja", "x", { duration: 1.2, ease: "power3.out" });
+                const lx = gsap.quickTo(heroView, "leanX", { duration: 1.2, ease: "power3.out" });
+                const ly = gsap.quickTo(heroView, "leanY", { duration: 1.2, ease: "power3.out" });
                 const move = (e: PointerEvent) => {
                     const px = e.clientX / window.innerWidth - 0.5;
                     ry(px * 16);
                     rx(-(e.clientY / window.innerHeight - 0.5) * 10);
-                    nx(-px * 36);
+                    lx(px);
+                    ly(e.clientY / window.innerHeight - 0.5);
                 };
                 const leave = () => {
                     ry(0);
                     rx(0);
-                    nx(0);
+                    lx(0);
+                    ly(0);
                 };
                 el.addEventListener("pointermove", move);
                 el.addEventListener("pointerleave", leave);
@@ -103,9 +99,9 @@ export function Hero() {
 
     return (
         <section id="hero" ref={root} className="relative h-[100svh] min-h-[640px] overflow-hidden">
-            {/* Same stage + position as the intro, so the paper burns away onto this exact ninja */}
+            {/* The same scene and shot as the end of the intro, so the paper burns away onto this exact ninja */}
             <div className="hero-ninja absolute inset-0 opacity-35 will-change-transform md:opacity-100">
-                <NinjaStage variant="hero" />
+                <HeroNinja />
             </div>
 
             <div className="hero-content pointer-events-none relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-6 pb-24 sm:pb-28">
