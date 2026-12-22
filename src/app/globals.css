@@ -209,3 +209,19 @@ html:not(.story-off) .classic-only {
 .lantern-glow {
     transition: opacity 0.6s ease;
 }
+
+/*
+ * Story pieces that need motion: the plain layout stands in for them while story mode is on but motion is
+ * reduced (`story-motion-only` hides the piece, `story-motion-hide` is its plain stand-in).
+ */
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.story-off) .story-motion-hide {
+        display: none !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .story-motion-only {
+        display: none !important;
+    }
+}

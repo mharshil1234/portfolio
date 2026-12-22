@@ -242,94 +242,35 @@ function pagoda([x, w, h, tiers]: (typeof VILLAGE)[number]) {
     return d;
 }
 
-/**
- * Chapter III: a village at night. A string of lanterns crosses the sky and lights up one by one as you
- * scroll, and a ninja walks the street below the rooftops from one end of the village to the other.
- */
-export function VillageScene() {
-    const ref = useRef<HTMLDivElement>(null);
-    const LANTERNS = 9;
-
-    useGSAP(
-        () => {
-            const mm = gsap.matchMedia();
-            mm.add(MOTION_OK, () => {
-                // all lit while the string is still on screen (it hangs at the top of the chapter)
-                const st = { trigger: ref.current, start: "top 80%", end: "top 15%", scrub: 0.6 };
-                gsap.fromTo(".vil-glow", { opacity: 0.12 }, { opacity: 1, stagger: 0.25, ease: "power2.out", scrollTrigger: st });
-                // The walker crosses the street while it is on screen (it walks along the bottom of the chapter),
-                // legs moving only while it does, and facing the way it goes
-                const runner = ref.current!.querySelector<HTMLElement>(".vil-walker .mini-ninja")!;
-                let idle: number | undefined;
-                let last = 0;
-                gsap.fromTo(
-                    ".vil-walker",
-                    { left: "4%" },
-                    {
-                        left: "92%",
-                        ease: "none",
-                        scrollTrigger: { trigger: ref.current, start: "bottom 105%", end: "bottom 20%", scrub: 0.5 },
-                        onUpdate() {
-                            const p = this.progress();
-                            if (p === last) return;
-                            runner.style.transform = `scaleX(${p < last ? -1 : 1})`;
-                            last = p;
-                            runner.classList.add("is-running");
-                            clearTimeout(idle);
-                            idle = window.setTimeout(() => runner.classList.remove("is-running"), 120);
-                        },
-                    },
-                );
-                gsap.fromTo(".vil-roofs", { yPercent: 12 }, { yPercent: 0, ease: "none", scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom bottom", scrub: true } });
-                return () => clearTimeout(idle);
-            });
-            mm.add("(prefers-reduced-motion: reduce)", () => {
-                gsap.set(".vil-glow", { opacity: 1 });
-            });
-            return () => mm.revert();
-        },
-        { scope: ref },
-    );
-
+/** A vermilion gate. `span` widens the opening; the legs and roof keep their proportions. */
+export function ToriiGate({ className = "", span = 400 }: { className?: string; span?: number }) {
+    const w = span;
+    const paint = `torii-${w}`;
     return (
-        <div
-            ref={ref}
-            className="story-only pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden [mask-image:linear-gradient(to_bottom,#000_98%,transparent)] md:block"
-            aria-hidden
-        >
-            {/* lantern string across the top */}
-            <svg viewBox="0 0 1440 160" preserveAspectRatio="none" className="absolute inset-x-0 top-6 h-40 w-full">
-                <path d="M-20 20 Q720 150 1460 20" stroke="rgba(255,255,255,0.22)" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-            </svg>
-            {Array.from({ length: LANTERNS }, (_, i) => {
-                const f = (i + 1) / (LANTERNS + 1);
-                // follow the rope's curve (quadratic, sagging to the middle)
-                const sag = 4 * f * (1 - f);
-                return (
-                    <span key={i} className="absolute -translate-x-1/2" style={{ left: `${f * 100}%`, top: `calc(1.5rem + ${0.125 + sag * 0.56} * 10rem)` }}>
-                        <span className="mx-auto block h-3 w-px bg-white/25" />
-                        <span className="relative block h-7 w-5 rounded-[45%] bg-[#3a0f0a]">
-                            <span className="vil-glow absolute inset-0 rounded-[45%] bg-gradient-to-b from-[#ff8a3d] to-[#c4161c] opacity-[0.12] shadow-[0_0_28px_rgba(255,120,50,0.7)]" />
-                        </span>
-                    </span>
-                );
-            })}
-
-            {/* rooftops along the bottom, with the walker on the street in front */}
-            <div className="vil-roofs absolute inset-x-0 bottom-0 h-[38%]">
-                <svg viewBox="0 0 1440 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
-                    {/* moonlit rim on the roof edges, then the solid silhouette */}
-                    <path d={VILLAGE.map(pagoda).join(" ")} fill="none" stroke="rgba(255,236,200,0.16)" strokeWidth="3" />
-                    <path d={VILLAGE.map(pagoda).join(" ")} fill={SILHOUETTE} />
-                    <rect x="0" y="296" width="1440" height="4" fill={SILHOUETTE} />
-                </svg>
-                <div className="vil-walker absolute bottom-[3%] left-[4%]">
-                    <div className="mini-ninja">
-                        <MiniNinja width={34} />
-                    </div>
-                </div>
-            </div>
-        </div>
+        <svg viewBox={`0 0 ${w} 360`} className={className} aria-hidden>
+            <defs>
+                <linearGradient id={paint} x1="0" x2="1">
+                    <stop offset="0" stopColor="#d23a2a" />
+                    <stop offset="0.45" stopColor="#97161a" />
+                    <stop offset="1" stopColor="#3f080c" />
+                </linearGradient>
+                <linearGradient id={`${paint}-beam`} x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0" stopColor="#d8402c" />
+                    <stop offset="1" stopColor="#6d0f14" />
+                </linearGradient>
+            </defs>
+            {[78, w - 102].map((x) => (
+                <g key={x}>
+                    <path d={`M${x + 2} 58 L${x + 22} 58 L${x + 25} 360 L${x - 1} 360 Z`} fill={`url(#${paint})`} />
+                    <path d={`M${x - 3} 326 L${x + 27} 326 L${x + 28} 360 L${x - 4} 360 Z`} fill="#0b0a10" />
+                </g>
+            ))}
+            <rect x="46" y="96" width={w - 92} height="17" fill={`url(#${paint}-beam)`} />
+            <rect x={w / 2 - 12} y="58" width="24" height="40" fill="#6d0f14" />
+            <path d={`M24 54 Q${w / 2} 40 ${w - 24} 54 L${w - 28} 70 Q${w / 2} 58 28 70 Z`} fill={`url(#${paint}-beam)`} />
+            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26 L${w - 14} 54 Q${w / 2} 38 14 54 Z`} fill="#14121a" />
+            <path d={`M4 26 Q${w / 2} 14 ${w - 4} 26`} fill="none" stroke="rgba(255,214,160,0.55)" strokeWidth="1.5" />
+        </svg>
     );
 }
 

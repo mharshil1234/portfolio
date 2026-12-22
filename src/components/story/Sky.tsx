@@ -44,7 +44,7 @@ export function Sky() {
                     .fromTo(".sky-stars", { opacity: 0 }, { opacity: 1, duration: 0.45 }, 0.25)
                     .fromTo(".sky-far", { yPercent: 0 }, { yPercent: 18, duration: 1 }, 0)
                     .fromTo(".sky-near", { yPercent: 0 }, { yPercent: 30, duration: 1 }, 0);
-                // The moon rises once the Clans' village has passed to the epilogue: it starts below the skyline,
+                // The moon rises once the Journey chapter has passed to the epilogue: it starts below the skyline,
                 // hidden behind the hills, comes up from behind them at a steady pace, and is fully up as the Contact
                 // section arrives. (Not before: the village's street sits higher on screen than the hills, so a moon
                 // already rising would show in the open sky under the houses.) Refreshed last, after the pinned sections on the way have added
