@@ -4,7 +4,7 @@ export const profile = {
     lastName: "Maheshwari",
     role: "Full Stack Developer",
     tagline:
-        "I build software that solves real problems. I like learning new tech, exploring ideas and turning them into projects people use.",
+        "I'm an IT student at VIT and a Go intern at StackGuard. I led Cookoff 11, a contest platform that judged code live for 500+ people.",
     about:
         "I build full stack web apps, from the database to the UI. Most recently I led Cookoff 11, a contest platform where a Go backend judged code for 500+ live participants. I like fast backends, clean frontends and shipping things people actually use.",
     photo: "/me2.jpeg",
