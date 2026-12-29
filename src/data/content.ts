@@ -32,6 +32,8 @@ export type Project = {
     name: string;
     subtitle: string;
     description: string;
+    /** Hard results and engineering details, listed under the description. */
+    highlights?: string[];
     tech: string[];
     links: ProjectLink[];
     accent: string;
@@ -47,7 +49,12 @@ export const projects: Project[] = [
         demo: "judge",
         subtitle: "Competitive Programming Platform",
         description:
-            "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend that judges code and delivers verdicts in real time.",
+            "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend.",
+        highlights: [
+            "99.83% request success across 15,600+ requests during the live contest",
+            "Go workers with Asynq and Redis judge the code; Redis Pub/Sub delivers verdicts live",
+            "PostgreSQL row locks and sliding-window rate limits keep it correct under load",
+        ],
         tech: ["Next.js", "TypeScript", "Go", "PostgreSQL", "Redis", "Docker"],
         links: [
             { label: "Participant", href: "https://github.com/CodeChefVIT/cookoff-portal-11.0" },

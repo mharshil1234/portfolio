@@ -36,6 +36,17 @@ function MissionScroll({ project, index }: { project: Project; index: number }) 
                 <h3 className="relative mt-3 text-4xl font-black tracking-tight lg:text-5xl">{project.name}</h3>
                 <p className="relative mt-4 text-base leading-relaxed text-ink/75">{project.description}</p>
 
+                {project.highlights && (
+                    <ul className="relative mt-4 space-y-1.5">
+                        {project.highlights.map((h) => (
+                            <li key={h} className="flex gap-3 text-sm font-medium leading-snug text-ink/85">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rotate-45" style={{ background: project.accent }} aria-hidden />
+                                {h}
+                            </li>
+                        ))}
+                    </ul>
+                )}
+
                 <ul className="relative mt-5 flex flex-wrap gap-2">
                     {project.tech.map((t) => (
                         <li key={t} className="rounded-sm border border-ink/20 bg-ink/[0.04] px-2.5 py-1 text-xs font-medium text-ink/80">
