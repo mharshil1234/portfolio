@@ -192,7 +192,7 @@ export function About() {
                     </div>
 
                     <div>
-                        <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
+                        <SectionHeader title="I build for the web." className="mb-10" />
                         <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
                     </div>
                 </div>

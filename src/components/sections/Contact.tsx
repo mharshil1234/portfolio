@@ -599,7 +599,7 @@ export function Contact() {
                     </div>
 
                     <div className="contact-content mx-auto max-w-7xl">
-                        <SectionHeader number="05" label="Send a scroll" title="Let's build" accent="#34d399" />
+                        <SectionHeader title="Let's build" accent="#34d399" />
                         <RevealHeading
                             text="something cool."
                             delay={0.15}

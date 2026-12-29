@@ -53,8 +53,8 @@ export function Navbar() {
         setHidden(direction === 1 && scroll > 400 && !open);
     });
 
-    // Track which section is centred in the viewport; none between them (in story mode, the chapter cards
-    // and interludes), so the pill doesn't linger on a section that's long gone.
+    // Track which section is centred in the viewport; none between them, so the pill doesn't linger on a section
+    // that's long gone.
     useEffect(() => {
         const els = ["hero", ...navSections.map((s) => s.id)]
             .map((id) => document.getElementById(id))

@@ -90,18 +90,13 @@ export function Hanko({
 }
 
 /**
- * Section header: number + themed label, a huge faint section number behind,
- * the main heading, and a brush underline that paints itself in.
+ * Section header: the main heading, and a brush underline that paints itself in.
  */
 export function SectionHeader({
-    number,
-    label,
     title,
     accent = "#fb923c",
     className = "",
 }: {
-    number: string;
-    label: string;
     title: string;
     accent?: string;
     className?: string;
@@ -124,16 +119,6 @@ export function SectionHeader({
                         scrollTrigger: { trigger: ref.current, start: "top 80%" },
                     },
                 );
-                gsap.fromTo(
-                    ".bg-num",
-                    { yPercent: 20, opacity: 0 },
-                    {
-                        yPercent: -20,
-                        opacity: 1,
-                        ease: "none",
-                        scrollTrigger: { trigger: ref.current, start: "top bottom", end: "bottom top", scrub: true },
-                    },
-                );
             });
             return () => mm.revert();
         },
@@ -142,18 +127,6 @@ export function SectionHeader({
 
     return (
         <div ref={ref} className={`relative ${className}`}>
-            <span
-                aria-hidden
-                className="bg-num classic-only pointer-events-none absolute -left-4 -top-20 select-none text-[9rem] font-black leading-none tracking-tighter text-white/[0.04] sm:-top-28 sm:text-[14rem]"
-            >
-                {number}
-            </span>
-            {/* In story mode the chapter card before the section already gave its number and title */}
-            <p className="classic-only relative mb-4 flex items-center gap-3 font-mono text-sm uppercase tracking-[0.3em]" style={{ color: accent }}>
-                <span>{number}</span>
-                <span className="h-px w-8 bg-current opacity-60" />
-                <span>{label}</span>
-            </p>
             <RevealHeading text={title} className="relative text-5xl font-black leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl" />
             <svg viewBox="0 0 400 20" className="relative mt-3 h-4 w-56 overflow-visible sm:w-72" aria-hidden>
                 <path

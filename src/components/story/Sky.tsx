@@ -22,7 +22,7 @@ const STARS = Array.from({ length: 26 }, (_, i) => ({
  * The story's sky, fixed behind the whole page. Scroll position is time of night:
  * dusk with a setting sun at the top of the page, violet twilight over the training, deep night with the Milky Way
  * for the Journey and the Missions, and at last a moonlit sky, the moon rising from behind the hills from the end of
- * Chapter III to the epilogue.
+ * the Journey to Contact.
  */
 export function Sky() {
     const root = useRef<HTMLDivElement>(null);
@@ -72,23 +72,31 @@ export function Sky() {
             if (!story) return;
             const mm = gsap.matchMedia();
             mm.add("(prefers-reduced-motion: no-preference)", () => {
+                // Each change of light belongs to a stretch of the page: from where one section is to where another is.
                 // (measured after the pinned sections have added their length to the page)
-                const tl = gsap.timeline({
-                    defaults: { ease: "none" },
-                    scrollTrigger: { trigger: document.documentElement, start: "top top", end: "bottom bottom", scrub: 0.6, refreshPriority: -2 },
-                });
-                tl.fromTo(".sky-sun", { yPercent: 0, opacity: 1 }, { yPercent: 70, opacity: 0, duration: 0.3 }, 0)
-                    .fromTo(".sky-dusk, .sky-ridges-dusk", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.13 }, 0.11)
-                    .fromTo(".sky-twilight", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.11 }, 0.27)
-                    .fromTo(".sky-night", { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.13 }, 0.76)
-                    // (and each of them out of the way until the one over it starts to go)
-                    .fromTo(".sky-twilight-wait, .sky-ridges-night", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0.105)
-                    .fromTo(".sky-night-wait", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0.265)
-                    .fromTo(".sky-moonlit-wait", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0.755)
-                    .fromTo(".sky-stars", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.18)
+                // (looked up in the whole page: here, selectors only reach inside the sky)
+                const find = (sel: string) => document.querySelector(sel);
+                const during = (from: [string, string], to: [string, string]) =>
+                    gsap.timeline({
+                        defaults: { ease: "none" },
+                        scrollTrigger: { trigger: find(from[0]), start: from[1], endTrigger: find(to[0]), end: to[1], scrub: 0.6, refreshPriority: -2 },
+                    });
+                during(["html", "top top"], ["html", "bottom bottom"])
                     .fromTo(".sky-far", { yPercent: 0 }, { yPercent: 18, duration: 1 }, 0)
                     .fromTo(".sky-near", { yPercent: 0 }, { yPercent: 30, duration: 1 }, 0);
-                // The moon rises once the Journey chapter has passed to the epilogue: it starts below the skyline,
+                during(["html", "top top"], ["#clubs", "top bottom"]).fromTo(".sky-sun", { yPercent: 0, opacity: 1 }, { yPercent: 70, opacity: 0 }, 0);
+                during(["#skills", "top bottom"], ["#clubs", "top top"]).fromTo(".sky-stars", { opacity: 0 }, { opacity: 1 }, 0);
+                // (and each sky out of the way until the one over it starts to go)
+                during(["#about", "top 50%"], ["#skills", "top 50%"])
+                    .fromTo(".sky-twilight-wait, .sky-ridges-night", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0)
+                    .fromTo(".sky-dusk, .sky-ridges-dusk", { autoAlpha: 1 }, { autoAlpha: 0, duration: 1 }, 0.02);
+                during(["#clubs", "top 190%"], ["#clubs", "top top"])
+                    .fromTo(".sky-night-wait", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0)
+                    .fromTo(".sky-twilight", { autoAlpha: 1 }, { autoAlpha: 0, duration: 1 }, 0.02);
+                during(["#contact", "top 290%"], ["#contact", "top 70%"])
+                    .fromTo(".sky-moonlit-wait", { visibility: "hidden" }, { visibility: "visible", duration: 0.001 }, 0)
+                    .fromTo(".sky-night", { autoAlpha: 1 }, { autoAlpha: 0, duration: 1 }, 0.02);
+                // The moon rises once the Journey has passed: it starts below the skyline,
                 // hidden behind the hills, comes up from behind them at a steady pace, and is fully up as the Contact
                 // section arrives. (Not before: the village's street sits higher on screen than the hills, so a moon
                 // already rising would show in the open sky under the houses.) Refreshed last, after the pinned sections on the way have added
@@ -129,7 +137,8 @@ export function Sky() {
             const mm = gsap.matchMedia();
             mm.add("(min-width: 768px) and (prefers-reduced-motion: no-preference)", () => {
                 const canvas = root.current!.querySelector<HTMLCanvasElement>(".sky-drift")!;
-                const journey = document.querySelector("#clubs");
+                const journey = document.querySelector(".journey");
+                const skills = document.getElementById("skills")!;
                 const clouds = Array.from({ length: 26 }, (_, i) => {
                     const low = i % 3 !== 0;
                     return { x: (rand(i + 50) - 0.5) * 4600, y: low ? 330 + rand(i + 90) * 260 : -640 + rand(i + 90) * 330, z: -rand(i) * 6400, w: 620 + rand(i + 130) * 620 };
@@ -153,7 +162,7 @@ export function Sky() {
                 g.fillStyle = light;
                 g.fillRect(0, 0, 48, 48);
                 const air = (ctx: CanvasRenderingContext2D, w: number, h: number, time: number, shown: number) => {
-                    const night = gsap.utils.clamp(0, 1, (window.scrollY / (document.documentElement.scrollHeight - h) - 0.17) / 0.06);
+                    const night = gsap.utils.clamp(0, 1, 1 - skills.getBoundingClientRect().top / h);
                     const wrap = (v: number, n: number) => ((v % n) + n) % n;
                     motes.forEach((m, i) => {
                         const up = window.scrollY * 0.22 * m.deep;

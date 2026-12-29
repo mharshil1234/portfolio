@@ -676,12 +676,13 @@ function JourneyFlight() {
 }
 
 export function Clubs() {
+    const story = useStoryMode();
     return (
         <section id="clubs" className="relative z-10">
             {/* the plain layout (also story mode when motion is reduced): the banners side by side, newest first */}
             <div className="story-motion-hide px-6 py-32 sm:py-40">
                 <div className="mx-auto max-w-6xl">
-                    <SectionHeader number="03" label="Journey" title="Clans & contracts." accent="#f87171" className="mb-20" />
+                    <SectionHeader title="Clans & contracts." accent="#f87171" className="mb-20" />
                     <GitGraph className="mb-20" />
                     <div className="grid gap-16 md:grid-cols-2 md:gap-12 lg:grid-cols-3">
                         {clubs.map((club, i) => (
@@ -690,7 +691,14 @@ export function Clubs() {
                     </div>
                 </div>
             </div>
-            <JourneyFlight />
+            <div className="story-only story-motion-only px-6 pb-16 pt-32 sm:pt-40">
+                <div className="mx-auto max-w-7xl">
+                    <SectionHeader title="Clans & contracts." accent="#f87171" />
+                </div>
+            </div>
+            {/* (built afresh each time the story is switched on: on elements it has moved before, GSAP misreads where they
+                start, which loses the cliff and turns the cards upside down) */}
+            <JourneyFlight key={story ? "playing" : "skipped"} />
         </section>
     );
 }

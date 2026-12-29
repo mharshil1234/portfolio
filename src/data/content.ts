@@ -2,9 +2,9 @@ export const profile = {
     name: "Harshil Maheshwari",
     firstName: "Harshil",
     lastName: "Maheshwari",
-    role: "Full Stack Developer",
+    role: "Backend & Full Stack Developer",
     tagline:
-        "I build software that solves real problems. I like learning new tech, exploring ideas and turning them into projects people use.",
+        "I'm an IT student at VIT and a Go intern at StackGuard. I led Cookoff 11, a contest platform that judged code live for 500+ people.",
     about:
         "I build full stack web apps, from the database to the UI. Most recently I led Cookoff 11, a contest platform where a Go backend judged code for 500+ live participants. I like fast backends, clean frontends and shipping things people actually use.",
     photo: "/me2.jpeg",
@@ -23,7 +23,7 @@ export const skills = [
     { category: "Languages", items: ["Java", "C++", "JavaScript", "TypeScript", "Python", "Go"] },
     { category: "Frontend", items: ["React", "Next.js", "Vite", "Tailwind CSS", "HTML", "CSS"] },
     { category: "Backend", items: ["Node.js", "Express.js", "PostgreSQL", "MongoDB", "Redis", "Prisma", "Supabase"] },
-    { category: "Tools & DevOps", items: ["Git", "Docker", "Linux", "Bash", "Vercel", "Cloudflare", "Google Cloud", "VS Code"] },
+    { category: "Tools & DevOps", items: ["Git", "Docker", "Linux", "Bash", "Vercel", "Cloudflare", "Google Cloud"] },
 ];
 
 export type ProjectLink = { label: "Participant" | "Admin" | "Backend" | "GitHub" | "Live"; href: string };
@@ -32,6 +32,8 @@ export type Project = {
     name: string;
     subtitle: string;
     description: string;
+    /** Hard results and engineering details, listed under the description. */
+    highlights?: string[];
     tech: string[];
     links: ProjectLink[];
     accent: string;
@@ -47,7 +49,12 @@ export const projects: Project[] = [
         demo: "judge",
         subtitle: "Competitive Programming Platform",
         description:
-            "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend that judges code and delivers verdicts in real time.",
+            "Led development of the contest platform for 500+ live participants: a participant portal, an admin panel for running the contest, and an async Go + Judge0 backend.",
+        highlights: [
+            "99.83% request success across 15,600+ requests during the live contest",
+            "Go workers with Asynq and Redis judge the code; Redis Pub/Sub delivers verdicts live",
+            "PostgreSQL row locks and sliding-window rate limits keep it correct under load",
+        ],
         tech: ["Next.js", "TypeScript", "Go", "PostgreSQL", "Redis", "Docker"],
         links: [
             { label: "Participant", href: "https://github.com/CodeChefVIT/cookoff-portal-11.0" },
@@ -189,56 +196,3 @@ export const navSections = [
     { id: "projects", label: "Projects" },
     { id: "contact", label: "Contact" },
 ] as const;
-
-/**
- * Story mode: chapter title cards and narrator captions.
- * `lines` play on the title card before the chapter name.
- */
-export type Chapter = {
-    /** id of the section this chapter introduces */
-    id: (typeof navSections)[number]["id"];
-    kanji: string;
-    numeral: string;
-    title: string;
-    lines: string[];
-};
-
-export const chapters: Chapter[] = [
-    {
-        id: "about",
-        kanji: "第一章",
-        numeral: "Chapter I",
-        title: "The Ninja",
-        lines: ["Every shinobi has a story.", "This one is written in code."],
-    },
-    {
-        id: "skills",
-        kanji: "第二章",
-        numeral: "Chapter II",
-        title: "Training",
-        lines: ["A blade is only as sharp as its training."],
-    },
-    {
-        id: "clubs",
-        kanji: "第三章",
-        numeral: "Chapter III",
-        title: "The Path",
-        lines: ["Every path is walked forward.", "Tonight, walk it back."],
-    },
-    {
-        id: "projects",
-        kanji: "第四章",
-        numeral: "Chapter IV",
-        title: "Battles",
-        lines: ["Training means nothing until it is tested."],
-    },
-    {
-        id: "contact",
-        kanji: "終章",
-        numeral: "Epilogue",
-        title: "The Next Mission",
-        lines: ["The moon is up.", "The scrolls are written."],
-    },
-];
-
-export const chapterFor = (id: Chapter["id"]) => chapters.find((c) => c.id === id)!;
