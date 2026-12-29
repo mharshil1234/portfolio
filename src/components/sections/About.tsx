@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRef } from "react";
 import { gsap, useGSAP } from "@/lib/gsap";
 import { CAMERA_MEDIA, pushIn } from "@/lib/camera";
-import { profile } from "@/data/content";
+import { leetcode, profile } from "@/data/content";
 import { useStoryMode } from "@/lib/story";
 import { ScrubText, TiltCard } from "@/components/ui/motion";
 import { Hanko, SectionHeader, Shuriken } from "@/components/ui/ninja";
@@ -194,6 +194,20 @@ export function About() {
                     <div>
                         <SectionHeader number="01" label="The Shinobi" title="I build for the web." className="mb-10" />
                         <ScrubText text={profile.about} className="text-2xl font-medium leading-snug text-white sm:text-3xl" />
+                        <a
+                            href={leetcode.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`LeetCode profile: ${leetcode.stats.map((s) => `${s.label} ${s.value}`).join(", ")}`}
+                            className="group mt-10 inline-flex flex-wrap gap-x-6 gap-y-4"
+                        >
+                            {leetcode.stats.map((s) => (
+                                <span key={s.label} className="flex flex-col gap-1">
+                                    <span className="text-2xl font-black tracking-tight text-white transition-colors group-hover:text-amber-300 sm:text-3xl">{s.value}</span>
+                                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-white/60">{s.label}</span>
+                                </span>
+                            ))}
+                        </a>
                     </div>
                 </div>
             </section>
