@@ -2,7 +2,7 @@ export const profile = {
     name: "Harshil Maheshwari",
     firstName: "Harshil",
     lastName: "Maheshwari",
-    role: "Full Stack Developer",
+    role: "Backend & Full Stack Developer",
     tagline:
         "I'm an IT student at VIT and a Go intern at StackGuard. I led Cookoff 11, a contest platform that judged code live for 500+ people.",
     about:
