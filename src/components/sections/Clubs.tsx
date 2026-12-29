@@ -690,6 +690,11 @@ export function Clubs() {
                     </div>
                 </div>
             </div>
+            <div className="story-only story-motion-only px-6 pb-16 pt-32 sm:pt-40">
+                <div className="mx-auto max-w-7xl">
+                    <SectionHeader title="Clans & contracts." accent="#f87171" />
+                </div>
+            </div>
             <JourneyFlight />
         </section>
     );

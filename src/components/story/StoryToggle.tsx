@@ -49,7 +49,7 @@ export function useToggleStory() {
         const anchor = currentSection();
         const atTop = window.scrollY < 40;
         setStoryMode(!story);
-        // Layout changes (chapter cards appear or vanish): re-measure every trigger, then jump back
+        // Layout changes (the story's scenes appear or vanish): re-measure every trigger, then jump back
         requestAnimationFrame(() => {
             ScrollTrigger.refresh();
             if (atTop || !anchor) return;

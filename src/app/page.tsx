@@ -11,11 +11,9 @@ import { Projects } from "@/components/sections/Projects";
 import { Contact } from "@/components/sections/Contact";
 import { QuietSky } from "@/components/story/QuietSky";
 import { Sky } from "@/components/story/Sky";
-import { ChapterCard } from "@/components/story/ChapterCard";
 import { RooftopGround } from "@/components/story/scenes";
-import { chapterFor } from "@/data/content";
 
-/** Brush dividers belong to the plain layout; in story mode chapter cards sit between sections instead. */
+/** Brush dividers belong to the plain layout; in story mode the ninja leaps from one section to the next instead. */
 function Divider({ flip }: { flip?: boolean }) {
     return (
         <div className="classic-only">
@@ -38,20 +36,15 @@ export default function Home() {
             <main className="relative z-10">
                 <Hero />
                 <NinjaLeap />
-                <ChapterCard chapter={chapterFor("about")} />
                 <About />
                 <Divider />
-                <ChapterCard chapter={chapterFor("skills")} />
                 <Skills />
                 <Divider flip />
-                <ChapterCard chapter={chapterFor("clubs")} />
                 <Clubs />
                 <Divider />
-                <ChapterCard chapter={chapterFor("projects")} />
                 <Projects />
                 <RooftopGround />
                 <Divider flip />
-                <ChapterCard chapter={chapterFor("contact")} />
                 <Contact />
             </main>
             <Footer />

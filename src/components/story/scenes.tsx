@@ -360,7 +360,7 @@ export function RooftopScene() {
 
 /**
  * The rooftop's solid black carried on below the Missions section, so no sky shows under the ground line
- * as the section scrolls away; it melts into the night before the next chapter card.
+ * as the section scrolls away; it melts into the night before the next section.
  */
 export function RooftopGround() {
     return (
