@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Noto_Serif_JP } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
 import { bootScript } from "@/lib/boot";
+import { profile } from "@/data/content";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -10,9 +11,15 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 // Brush-weight kanji for the story's chapter marks. Not preloaded: the browser fetches only the glyph ranges it uses.
 const notoJp = Noto_Serif_JP({ variable: "--font-noto-jp", weight: "900", preload: false });
 
+const title = `${profile.name} | ${profile.role}`;
+
 export const metadata: Metadata = {
-    title: "Harshil Maheshwari | Full Stack Developer",
-    description: "Harshil Maheshwari, full stack developer. Projects, skills, clubs and contact.",
+    metadataBase: new URL("https://harshilm.me"),
+    title,
+    description: profile.tagline,
+    // the preview image comes from opengraph-image.tsx
+    openGraph: { type: "website", url: "/", siteName: profile.name, title, description: profile.tagline },
+    twitter: { card: "summary_large_image", title, description: profile.tagline },
 };
 
 export const viewport: Viewport = {
