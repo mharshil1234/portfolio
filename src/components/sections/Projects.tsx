@@ -359,7 +359,7 @@ export function Projects() {
             <div ref={track} className="relative flex flex-col gap-12 px-6 md:flex-row md:items-stretch md:gap-12 md:pl-[8vw] md:pr-[8vw]">
                 {/* Intro panel */}
                 <div className="flex shrink-0 flex-col justify-center md:w-[min(30rem,48vw)]">
-                    <SectionHeader number="04" label="Missions" title="Completed missions." accent="#fbbf24" />
+                    <SectionHeader title="Completed missions." accent="#fbbf24" />
                     <p className="mt-6 max-w-sm text-white/60">
                         Things I&apos;ve built and shipped, from contest infrastructure to real-time social apps.
                     </p>

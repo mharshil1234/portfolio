@@ -308,7 +308,7 @@ export function Skills() {
         <section id="skills" className="relative z-10 overflow-x-clip py-32 sm:py-40">
             <DojoScene />
             <div className="mx-auto mb-16 max-w-7xl px-6">
-                <SectionHeader number="02" label="Arsenal" title="My arsenal." accent="#22d3ee" />
+                <SectionHeader title="My arsenal." accent="#22d3ee" />
             </div>
 
             <TargetBoard />

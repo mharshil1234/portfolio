@@ -681,7 +681,7 @@ export function Clubs() {
             {/* the plain layout (also story mode when motion is reduced): the banners side by side, newest first */}
             <div className="story-motion-hide px-6 py-32 sm:py-40">
                 <div className="mx-auto max-w-6xl">
-                    <SectionHeader number="03" label="Journey" title="Clans & contracts." accent="#f87171" className="mb-20" />
+                    <SectionHeader title="Clans & contracts." accent="#f87171" className="mb-20" />
                     <GitGraph className="mb-20" />
                     <div className="grid gap-16 md:grid-cols-2 md:gap-12 lg:grid-cols-3">
                         {clubs.map((club, i) => (
