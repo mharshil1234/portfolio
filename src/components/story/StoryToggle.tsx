@@ -52,6 +52,10 @@ export function useToggleStory() {
         // Layout changes (the story's scenes appear or vanish): re-measure every trigger, then jump back
         requestAnimationFrame(() => {
             ScrollTrigger.refresh();
+            // The scenes just switched on were added last, so the sections below them were measured without the scroll
+            // their pins take up: put every trigger in page order, and measure again
+            ScrollTrigger.sort();
+            ScrollTrigger.refresh();
             if (atTop || !anchor) return;
             const top = anchor.getBoundingClientRect().top + window.scrollY;
             if (lenis) {
