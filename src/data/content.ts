@@ -19,15 +19,6 @@ export const socials = [
     { label: "Email", href: `mailto:${profile.email}`, handle: profile.email },
 ] as const;
 
-export const leetcode = {
-    href: "https://leetcode.com/u/mharshil1234/",
-    stats: [
-        { value: "Knight", label: "LeetCode rank" },
-        { value: "1860", label: "Contest rating" },
-        { value: "500+", label: "Problems solved" },
-    ],
-};
-
 export const skills = [
     { category: "Languages", items: ["Java", "C++", "JavaScript", "TypeScript", "Python", "Go"] },
     { category: "Frontend", items: ["React", "Next.js", "Vite", "Tailwind CSS", "HTML", "CSS"] },
